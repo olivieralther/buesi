@@ -1,0 +1,48 @@
+# Büsi – Einstellungen für Apache-Webhosting (buesi.app)
+
+# .app-Domains funktionieren nur über HTTPS: alles dorthin umleiten
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  # www.buesi.app → buesi.app
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# Richtige Dateitypen, damit die Downloads als Datei kommen
+AddType application/x-apple-diskimage .dmg
+AddType application/zip .zip
+AddType text/plain .txt
+AddDefaultCharset utf-8
+<IfModule mod_headers.c>
+  <FilesMatch "\.(dmg|zip)$">
+    Header set Content-Disposition attachment
+  </FilesMatch>
+</IfModule>
+
+# Sicherheit & Privatsphäre
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+</IfModule>
+
+# Zwischenspeichern: Bilder lange, Seite und Downloads kurz
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/png "access plus 30 days"
+  ExpiresByType text/html "access plus 10 minutes"
+  ExpiresByType application/x-apple-diskimage "access plus 1 hour"
+</IfModule>
+
+# Komprimierung für Text
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain
+</IfModule>
+
+ErrorDocument 404 /404.html
+# Falls der Hoster es erlaubt, Ordnerlisten ausschalten (sonst diese Zeile auskommentiert lassen):
+# Options -Indexes
