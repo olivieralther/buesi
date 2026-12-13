@@ -10,19 +10,10 @@
   --blob: #FFDCC4; --line: #F3ECE5; --red: #D42A2F;
   --round: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #211A16; --card: #2E2520; --ink: #F6ECE3; --soft: #C9B6A7; --shadow: #18120F;
-    --link: #FFB088; --accent-deep: #A9461A;
-    --peach: #4A3024; --peach-ink: #FFC9A8;
-    --mint: #263A2F; --mint-ink: #A8E0BF;
-    --lilac: #342C48; --lilac-ink: #D6C8FA;
-    --butter: #3F3820; --butter-ink: #F2DC8A;
-    --blob: #3A2A21; --line: #3A2F29;
-  }
-}
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+:root { color-scheme: light; }
+html { scroll-behavior: smooth; overflow-x: hidden; }
+html, body { max-width: 100%; overflow-x: clip; }
 body { margin: 0; background: var(--bg); color: var(--ink); overflow-x: hidden;
        font: 17px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
 a { color: var(--link); }
@@ -168,8 +159,8 @@ footer { text-align: center; padding: 0 0 50px; font-size: 15px; color: var(--so
   header nav { order: 2; width: 100%; margin-left: 0; }
   .wrap { padding: 0 18px; }
   .hero { padding-top: 6px; gap: 10px; }
-  .hero h1 { font-size: 46px; }
-  .blob { width: 380px; height: 360px; top: auto; bottom: 0; right: -120px; }
+  .hero h1 { font-size: 40px; }
+  .blob { width: 320px; height: 300px; top: auto; bottom: 30px; right: -18px; }
   h2 { font-size: 34px; }
   .desk { border-width: 6px; border-radius: 24px; }
   .win .bar { padding: 6px 8px; gap: 4px; } .win .bar span { width: 7px; height: 7px; }

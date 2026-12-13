@@ -24,7 +24,9 @@ find site -name .DS_Store -delete
 
 if ssh "${SSH_OPTS[@]}" "$TARGET" "command -v rsync" >/dev/null 2>&1; then
   echo "→ Übertragung mit rsync (nur Geändertes)"
-  flags=(-rltvz --exclude .DS_Store -e "ssh ${SSH_OPTS[*]}")
+  # --delete: auf dem Server entfernen, was in site/ nicht mehr existiert (z. B. alte Versionen).
+  # cgi-bin/ legt der Hoster selbst an und bleibt.
+  flags=(-rltvz --delete --exclude cgi-bin/ --exclude .DS_Store -e "ssh ${SSH_OPTS[*]}")
   if [ "$DRY" = 1 ]; then flags+=(-n); fi
   rsync "${flags[@]}" site/ "$TARGET:$REMOTE_DIR/"
 else
