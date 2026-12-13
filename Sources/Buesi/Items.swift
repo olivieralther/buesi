@@ -14,6 +14,8 @@ protocol CatWorld: AnyObject {
     func placeGift(x: CGFloat, y: CGFloat, variant: Int)
     /// Position eines Gegenstands (nicht gerade in der Hand)
     func spot(_ kind: DesktopItem.Kind) -> (x: CGFloat, y: CGFloat)?
+    /// Was am Boden steht und nicht überdeckt werden soll (Möbel, Napf, Geschenk)
+    func obstacles() -> [(kind: DesktopItem.Kind, x: CGFloat, y: CGFloat)]
 }
 
 /// Lebensbereich des Bildschirms an einem Punkt – Boden ganz unten (Hauptbildschirm als Rückfall).
@@ -25,9 +27,10 @@ func visibleFrame(at pt: CGPoint) -> NSRect {
 // MARK: - Gegenstand
 
 final class DesktopItem {
-    enum Kind: String {
+    enum Kind: String, CaseIterable {
         case bowl, yarn, gift, mouse, box, ball, paper, fish, spring
         case feather, cork, hairTie, cap, catnip, pingpong, strawberry, pompom, dice, chestnut
+        case bag, cushion, tree, pumpkin, fir, sunbeam
     }
 
     /// Wie sich ein Spielzeug bewegt
@@ -92,6 +95,12 @@ final class DesktopItem {
         case .gift: return NSSize(width: 40, height: 26)
         case .mouse: return NSSize(width: 44, height: 26)
         case .box: return NSSize(width: 132, height: 62)
+        case .bag: return NSSize(width: 100, height: 60)
+        case .cushion: return NSSize(width: 116, height: 30)
+        case .tree: return NSSize(width: 124, height: 128)
+        case .pumpkin: return NSSize(width: 100, height: 60)
+        case .fir: return NSSize(width: 100, height: 120)
+        case .sunbeam: return NSSize(width: 150, height: 84)
         case .ball, .paper: return NSSize(width: 40, height: 34)
         case .fish: return NSSize(width: 54, height: 30)
         case .spring: return NSSize(width: 40, height: 40)
@@ -124,13 +133,51 @@ final class DesktopItem {
         case .pompom: return "Pompon"
         case .dice: return "Stoffwürfel"
         case .chestnut: return "Kastanie"
+        case .bag: return "Papiertüte"
+        case .cushion: return "Kissen"
+        case .tree: return "Katzenbaum"
+        case .pumpkin: return "Kürbis"
+        case .fir: return "Tannenbäumchen"
+        case .sunbeam: return "Sonnenfleck"
+        }
+    }
+
+    /// Name in der Sprache der App (`title` bleibt der interne, gespeicherte Name)
+    static func displayTitle(_ k: Kind) -> String {
+        switch k {
+        case .bowl: return tr("Food bowl", "Futternapf")
+        case .yarn: return tr("Ball of yarn", "Wollknäuel")
+        case .gift: return tr("Gift", "Geschenk")
+        case .mouse: return tr("Toy mouse", "Spielzeugmaus")
+        case .box: return tr("Box", "Karton")
+        case .ball: return tr("Bell ball", "Glöckchenball")
+        case .paper: return tr("Paper ball", "Papierkugel")
+        case .fish: return tr("Plush fish", "Stofffisch")
+        case .spring: return tr("Spring", "Sprungfeder")
+        case .feather: return tr("Feather", "Feder")
+        case .cork: return tr("Wine cork", "Weinkorken")
+        case .hairTie: return tr("Hair tie", "Haargummi")
+        case .cap: return tr("Bottle cap", "Kronkorken")
+        case .catnip: return tr("Catnip pillow", "Katzenminze-Kissen")
+        case .pingpong: return tr("Ping-pong ball", "Pingpongball")
+        case .strawberry: return tr("Plush strawberry", "Plüsch-Erdbeere")
+        case .pompom: return tr("Pompom", "Pompon")
+        case .dice: return tr("Fabric die", "Stoffwürfel")
+        case .chestnut: return tr("Chestnut", "Kastanie")
+        case .bag: return tr("Paper bag", "Papiertüte")
+        case .cushion: return tr("Cushion", "Kissen")
+        case .tree: return tr("Cat tree", "Kratzbaum")
+        case .pumpkin: return tr("Pumpkin", "Kürbis")
+        case .fir: return tr("Little Christmas tree", "Tannenbäumchen")
+        case .sunbeam: return tr("Sunbeam", "Sonnenfleck")
         }
     }
 
     /// Stapelreihenfolge: Möbel unten, Spielzeug oben
     static func rank(_ k: Kind) -> Int {
         switch k {
-        case .box: return 0
+        case .sunbeam: return -1     // ganz unten, ist ja nur Licht
+        case .box, .bag, .cushion, .tree, .pumpkin, .fir: return 0
         case .bowl: return 1
         default: return 2
         }
@@ -139,6 +186,33 @@ final class DesktopItem {
     static let toyKinds: [Kind] = [.yarn, .mouse, .ball, .paper, .fish, .spring,
                                    .feather, .cork, .hairTie, .cap, .catnip, .pingpong, .strawberry, .pompom, .dice, .chestnut]
     var isToy: Bool { Self.toyKinds.contains(kind) }
+
+    /// Überraschungs-Möbel: tauchen ab und zu auf (immer nur eins) und verschwinden wieder
+    static let furnitureKinds: [Kind] = [.box, .bag, .cushion, .tree, .pumpkin, .fir, .sunbeam]
+    var isFurniture: Bool { Self.furnitureKinds.contains(kind) }
+    /// Hineinsitzen bzw. -liegen (der Katzenbaum ist dagegen eine Fläche zum Hochspringen)
+    static let nestKinds: [Kind] = [.box, .bag, .cushion, .pumpkin, .fir, .sunbeam]
+    /// Mit Vorderwand, die über Büsi gezeichnet wird
+    static let walledKinds: [Kind] = [.box, .bag, .pumpkin]
+
+    /// Halbe Breite dessen, was man am Boden sieht (Katzeneinheiten)
+    static func footprint(_ k: Kind) -> CGFloat {
+        switch k {
+        case .box: return 46
+        case .bag: return 38
+        case .cushion: return 50
+        case .tree: return 50
+        case .pumpkin: return 40
+        case .fir: return 40
+        case .sunbeam: return 55
+        case .bowl: return 24
+        default: return 16
+        }
+    }
+
+    /// Katzenbaum: Höhe der Liegefläche und halbe Breite (Katzeneinheiten)
+    static let treeTop: CGFloat = 116
+    static let treeHalf: CGFloat = 48
 
     init(kind: Kind, x: CGFloat, y: CGFloat, amount: CGFloat) {
         self.kind = kind
@@ -173,6 +247,12 @@ enum ItemRenderer {
         case .gift: drawGift(ctx, variant: Int(item.amount))
         case .mouse: drawToyMouse(ctx, angle: item.angle)
         case .box: drawBox(ctx, front: true, back: true)
+        case .bag: drawBag(ctx, front: true, back: true)
+        case .cushion: drawCushion(ctx, variant: Int(item.amount))
+        case .tree: drawTree(ctx, variant: Int(item.amount))
+        case .pumpkin: drawPumpkin(ctx, front: true, back: true)
+        case .fir: drawFir(ctx)
+        case .sunbeam: drawSunbeam(ctx)
         case .feather: drawFeather(ctx, angle: item.angle, variant: Int(item.amount))
         case .cork: drawCork(ctx, angle: item.angle)
         case .hairTie: drawHairTie(ctx, angle: item.angle, variant: Int(item.amount))
@@ -253,6 +333,235 @@ enum ItemRenderer {
                 ctx.addPath(f); ctx.setFillColor(cardboardLight); ctx.drawPath(using: .fillStroke)
             }
         }
+    }
+
+    private static let kraft = CGColor(red: 0.80, green: 0.63, blue: 0.43, alpha: 1)
+    private static let kraftLight = CGColor(red: 0.87, green: 0.72, blue: 0.53, alpha: 1)
+    private static let kraftDark = CGColor(red: 0.55, green: 0.40, blue: 0.26, alpha: 1)
+
+    /// Papiertüte, oben offen; die Vorderseite wird über Büsi gezeichnet, wenn sie drinsitzt.
+    static func drawBag(_ ctx: CGContext, front: Bool, back: Bool) {
+        ctx.setLineJoin(.round)
+        ctx.setLineCap(.round)
+        ctx.setLineWidth(1.3)
+        ctx.setStrokeColor(cardboardLine)
+        ctx.saveGState()
+        ctx.scaleBy(x: 1.2, y: 1)      // breit genug für eine sitzende Katze
+        defer { ctx.restoreGState() }
+        if back {
+            ctx.setFillColor(Palette.shadow)
+            ctx.fillEllipse(in: CGRect(x: -38, y: -3, width: 76, height: 6))
+            // Hinterwand ragt etwas höher, innen dunkel
+            let rim = CGMutablePath()
+            rim.move(to: P(-30, 36)); rim.addLine(to: P(-29, 47)); rim.addLine(to: P(-20, 45)); rim.addLine(to: P(-9, 48))
+            rim.addLine(to: P(3, 45)); rim.addLine(to: P(15, 48)); rim.addLine(to: P(29, 45)); rim.addLine(to: P(30, 36)); rim.closeSubpath()
+            ctx.addPath(rim); ctx.setFillColor(kraftLight); ctx.drawPath(using: .fillStroke)
+            let inside = CGRect(x: -29, y: 6, width: 58, height: 32)
+            ctx.setFillColor(kraftDark); ctx.fill(inside)
+        }
+        if front {
+            // leicht zerknitterte Vorderseite mit umgeschlagenem Rand
+            let face = CGMutablePath()
+            face.move(to: P(-32, 0)); face.addLine(to: P(32, 0)); face.addLine(to: P(31, 36))
+            face.addLine(to: P(20, 34.5)); face.addLine(to: P(8, 37)); face.addLine(to: P(-6, 34.5)); face.addLine(to: P(-19, 36.5))
+            face.addLine(to: P(-31, 35)); face.closeSubpath()
+            ctx.addPath(face); ctx.setFillColor(kraft); ctx.drawPath(using: .fillStroke)
+            ctx.saveGState(); ctx.addPath(face); ctx.clip()
+            ctx.setFillColor(kraftLight)
+            ctx.fill(CGRect(x: -33, y: 28, width: 66, height: 10))
+            ctx.setStrokeColor(kraftDark.copy(alpha: 0.6)!); ctx.setLineWidth(1)
+            ctx.strokeLineSegments(between: [P(-33, 28), P(33, 28.5)])
+            // Falten
+            ctx.setStrokeColor(kraftDark.copy(alpha: 0.35)!)
+            ctx.strokeLineSegments(between: [P(-14, 2), P(-12, 26), P(11, 3), P(13, 25), P(-2, 8), P(1, 20)])
+            ctx.restoreGState()
+            // Herzchen-Aufdruck
+            ctx.setFillColor(CGColor(red: 0.85, green: 0.35, blue: 0.32, alpha: 0.75))
+            let h = CGMutablePath()
+            h.move(to: P(0, 10)); h.addCurve(to: P(0, 19), control1: P(-9, 15), control2: P(-4, 22))
+            h.addCurve(to: P(0, 10), control1: P(4, 22), control2: P(9, 15))
+            ctx.addPath(h); ctx.fillPath()
+        }
+    }
+
+    private static func cushionColors(_ v: Int) -> (CGColor, CGColor, CGColor) {
+        switch v % 3 {
+        case 0: return (CGColor(red: 0.55, green: 0.70, blue: 0.82, alpha: 1), CGColor(red: 0.70, green: 0.82, blue: 0.91, alpha: 1), CGColor(red: 0.30, green: 0.42, blue: 0.54, alpha: 1))
+        case 1: return (CGColor(red: 0.88, green: 0.62, blue: 0.64, alpha: 1), CGColor(red: 0.95, green: 0.76, blue: 0.77, alpha: 1), CGColor(red: 0.58, green: 0.33, blue: 0.36, alpha: 1))
+        default: return (CGColor(red: 0.66, green: 0.74, blue: 0.52, alpha: 1), CGColor(red: 0.79, green: 0.85, blue: 0.66, alpha: 1), CGColor(red: 0.38, green: 0.45, blue: 0.27, alpha: 1))
+        }
+    }
+
+    /// Rundes Bodenkissen mit Knöpfen
+    static func drawCushion(_ ctx: CGContext, variant: Int) {
+        let (base, light, line) = cushionColors(variant)
+        ctx.setFillColor(Palette.shadow)
+        ctx.fillEllipse(in: CGRect(x: -52, y: -3, width: 104, height: 6))
+        let body = CGPath(roundedRect: CGRect(x: -50, y: 0, width: 100, height: 15), cornerWidth: 7.5, cornerHeight: 7.5, transform: nil)
+        ctx.addPath(body); ctx.setFillColor(base); ctx.setStrokeColor(line); ctx.setLineWidth(1.3); ctx.drawPath(using: .fillStroke)
+        ctx.setFillColor(light)
+        ctx.fillEllipse(in: CGRect(x: -42, y: 8, width: 84, height: 6))
+        ctx.setFillColor(line.copy(alpha: 0.7)!)
+        for x in [CGFloat(-26), 0, 26] { ctx.fillEllipse(in: ellipseRect(P(x, 8), 3, 2.4)) }
+        // Quasten an den Ecken
+        ctx.setStrokeColor(line); ctx.setLineWidth(1.2); ctx.setLineCap(.round)
+        for sx in [CGFloat(-1), 1] {
+            ctx.strokeLineSegments(between: [P(sx * 49, 9), P(sx * 54, 11), P(sx * 49, 9), P(sx * 54, 6)])
+        }
+    }
+
+    private static let plush = CGColor(red: 0.78, green: 0.74, blue: 0.70, alpha: 1)
+    private static let plushLight = CGColor(red: 0.87, green: 0.84, blue: 0.80, alpha: 1)
+    private static let plushLine = CGColor(red: 0.45, green: 0.41, blue: 0.38, alpha: 1)
+    private static let sisal = CGColor(red: 0.86, green: 0.76, blue: 0.56, alpha: 1)
+    private static let sisalLine = CGColor(red: 0.62, green: 0.52, blue: 0.34, alpha: 1)
+
+    /// Katzenbaum: Sockel, Sisalstamm, Liegebrett oben (Höhe `DesktopItem.treeTop`) und ein Pompon an der Schnur
+    static func drawTree(_ ctx: CGContext, variant: Int) {
+        let top = DesktopItem.treeTop, half = DesktopItem.treeHalf
+        ctx.setLineJoin(.round)
+        ctx.setLineCap(.round)
+        ctx.setFillColor(Palette.shadow)
+        ctx.fillEllipse(in: CGRect(x: -56, y: -3, width: 112, height: 6))
+        // Stamm mit Sisal
+        let post = CGRect(x: -8, y: 8, width: 16, height: top - 18)
+        ctx.setFillColor(sisal); ctx.fill(post)
+        ctx.setStrokeColor(sisalLine); ctx.setLineWidth(0.9)
+        var y = post.minY + 2.5
+        while y < post.maxY - 1 {
+            ctx.strokeLineSegments(between: [P(post.minX, y), P(post.maxX, y + 1.2)])
+            y += 3.4
+        }
+        ctx.setLineWidth(1.3); ctx.stroke(post)
+        // Sockel
+        let base = CGPath(roundedRect: CGRect(x: -50, y: 0, width: 100, height: 10), cornerWidth: 4, cornerHeight: 4, transform: nil)
+        ctx.addPath(base); ctx.setFillColor(plush); ctx.setStrokeColor(plushLine); ctx.drawPath(using: .fillStroke)
+        ctx.setFillColor(plushLight); ctx.fill(CGRect(x: -46, y: 6.5, width: 92, height: 2))
+        // Liegebrett mit Polster
+        let shelf = CGPath(roundedRect: CGRect(x: -half, y: top - 12, width: 2 * half, height: 12), cornerWidth: 5, cornerHeight: 5, transform: nil)
+        ctx.addPath(shelf); ctx.setFillColor(plush); ctx.setStrokeColor(plushLine); ctx.drawPath(using: .fillStroke)
+        ctx.setFillColor(plushLight); ctx.fill(CGRect(x: -half + 5, y: top - 4.5, width: 2 * half - 10, height: 2.5))
+        // Pompon an der Schnur
+        let (c, l, line) = cushionColors(variant + 1)
+        let px = half - 9, py = top - 40
+        ctx.setStrokeColor(plushLine); ctx.setLineWidth(0.9)
+        ctx.strokeLineSegments(between: [P(px, top - 12), P(px, py + 5)])
+        ctx.setFillColor(c); ctx.setStrokeColor(line); ctx.setLineWidth(1.1)
+        ctx.addEllipse(in: ellipseRect(P(px, py), 10, 10)); ctx.drawPath(using: .fillStroke)
+        ctx.setFillColor(l); ctx.fillEllipse(in: ellipseRect(P(px - 1.5, py + 1.5), 4, 4))
+    }
+
+    private static let pumpkinOrange = CGColor(red: 0.96, green: 0.55, blue: 0.16, alpha: 1)
+    private static let pumpkinDark = CGColor(red: 0.62, green: 0.30, blue: 0.08, alpha: 1)
+
+    /// Ausgehöhlter Kürbis mit Gesicht; die Vorderseite wird über Büsi gezeichnet, wenn sie drinsitzt.
+    static func drawPumpkin(_ ctx: CGContext, front: Bool, back: Bool) {
+        ctx.setLineJoin(.round)
+        ctx.setLineCap(.round)
+        ctx.setLineWidth(1.4)
+        if back {
+            ctx.setFillColor(Palette.shadow)
+            ctx.fillEllipse(in: CGRect(x: -44, y: -3, width: 88, height: 6))
+            // hinterer Rand mit Stiel, innen dunkel
+            let rim = ellipseRect(P(0, 33), 74, 16)
+            ctx.setFillColor(pumpkinOrange); ctx.setStrokeColor(pumpkinDark)
+            ctx.addEllipse(in: rim); ctx.drawPath(using: .fillStroke)
+            ctx.setFillColor(CGColor(red: 0.45, green: 0.20, blue: 0.06, alpha: 1))
+            ctx.fillEllipse(in: ellipseRect(P(0, 32), 64, 11))
+            let stem = CGMutablePath()
+            stem.move(to: P(6, 39)); stem.addQuadCurve(to: P(12, 50), control: P(7, 47)); stem.addLine(to: P(15, 48)); stem.addQuadCurve(to: P(11, 39), control: P(11, 44))
+            ctx.addPath(stem); ctx.setFillColor(CGColor(red: 0.40, green: 0.52, blue: 0.22, alpha: 1)); ctx.drawPath(using: .fillStroke)
+        }
+        if front {
+            let body = CGMutablePath()
+            body.move(to: P(-37, 31))
+            body.addCurve(to: P(-14, 0), control1: P(-46, 16), control2: P(-32, 0))
+            body.addLine(to: P(14, 0))
+            body.addCurve(to: P(37, 31), control1: P(32, 0), control2: P(46, 16))
+            body.addQuadCurve(to: P(-37, 31), control: P(0, 31))
+            ctx.addPath(body); ctx.setFillColor(pumpkinOrange); ctx.setStrokeColor(pumpkinDark); ctx.drawPath(using: .fillStroke)
+            // Rippen
+            ctx.saveGState(); ctx.addPath(body); ctx.clip()
+            ctx.setStrokeColor(pumpkinDark.copy(alpha: 0.45)!); ctx.setLineWidth(1.1)
+            for x in [CGFloat(-22), 22] {
+                let r = CGMutablePath(); r.move(to: P(x, 28)); r.addQuadCurve(to: P(x * 0.6, 0), control: P(x * 1.25, 12))
+                ctx.addPath(r); ctx.strokePath()
+            }
+            ctx.restoreGState()
+            // Gesicht mit warmem Schein
+            let glow = CGColor(red: 1.0, green: 0.86, blue: 0.35, alpha: 1)
+            ctx.setFillColor(glow)
+            for sx in [CGFloat(-1), 1] {
+                let eye = CGMutablePath()
+                eye.move(to: P(sx * 13, 19)); eye.addLine(to: P(sx * 18, 12)); eye.addLine(to: P(sx * 8, 12)); eye.closeSubpath()
+                ctx.addPath(eye); ctx.fillPath()
+            }
+            let mouth = CGMutablePath()
+            mouth.move(to: P(-14, 8)); mouth.addLine(to: P(-8, 4)); mouth.addLine(to: P(-4, 7)); mouth.addLine(to: P(0, 3))
+            mouth.addLine(to: P(4, 7)); mouth.addLine(to: P(8, 4)); mouth.addLine(to: P(14, 8)); mouth.addQuadCurve(to: P(-14, 8), control: P(0, -3))
+            ctx.addPath(mouth); ctx.fillPath()
+        }
+    }
+
+    /// Tannenbäumli mit Kugeln, Stern und zwei Päckli – Büsi schläft davor
+    static func drawFir(_ ctx: CGContext) {
+        ctx.setLineJoin(.round)
+        ctx.setFillColor(Palette.shadow)
+        ctx.fillEllipse(in: CGRect(x: -46, y: -3, width: 92, height: 6))
+        ctx.setFillColor(CGColor(red: 0.45, green: 0.30, blue: 0.18, alpha: 1))
+        ctx.fill(CGRect(x: -5, y: 0, width: 10, height: 14))
+        let green = CGColor(red: 0.26, green: 0.56, blue: 0.34, alpha: 1)
+        let dark = CGColor(red: 0.13, green: 0.34, blue: 0.20, alpha: 1)
+        for (y, w, h) in [(CGFloat(12), CGFloat(76), CGFloat(40)), (40, 60, 36), (66, 42, 34)] {
+            let tri = CGMutablePath()
+            tri.move(to: P(-w / 2, y)); tri.addQuadCurve(to: P(w / 2, y), control: P(0, y - 6)); tri.addLine(to: P(0, y + h)); tri.closeSubpath()
+            ctx.addPath(tri); ctx.setFillColor(green); ctx.setStrokeColor(dark); ctx.setLineWidth(1.3); ctx.drawPath(using: .fillStroke)
+        }
+        let balls: [(CGPoint, Int)] = [(P(-20, 20), 0), (P(14, 24), 3), (P(-6, 33), 1), (P(18, 46), 0), (P(-14, 50), 3), (P(4, 60), 1), (P(-6, 76), 0), (P(8, 82), 3)]
+        for (p, c) in balls {
+            let (col, light, line) = toyColors(c)
+            ctx.setFillColor(col); ctx.setStrokeColor(line); ctx.setLineWidth(0.8)
+            ctx.addEllipse(in: ellipseRect(p, 6, 6)); ctx.drawPath(using: .fillStroke)
+            ctx.setFillColor(light); ctx.fillEllipse(in: ellipseRect(P(p.x - 1, p.y + 1), 2, 2))
+        }
+        // Stern
+        let star = CGMutablePath()
+        for k in 0..<10 {
+            let a = CGFloat(k) * .pi / 5 + .pi / 2, r: CGFloat = k % 2 == 0 ? 7 : 3
+            let pt = P(cos(a) * r, 104 + sin(a) * r)
+            if k == 0 { star.move(to: pt) } else { star.addLine(to: pt) }
+        }
+        star.closeSubpath()
+        ctx.addPath(star); ctx.setFillColor(CGColor(red: 1, green: 0.84, blue: 0.30, alpha: 1))
+        ctx.setStrokeColor(CGColor(red: 0.70, green: 0.50, blue: 0.10, alpha: 1)); ctx.setLineWidth(1); ctx.drawPath(using: .fillStroke)
+        // Päckli
+        for (x, w, h, c) in [(CGFloat(-36), CGFloat(14), CGFloat(11), 0), (26, 16, 9, 1)] {
+            let (col, _, line) = toyColors(c)
+            let r = CGRect(x: x, y: 0, width: w, height: h)
+            ctx.setFillColor(col); ctx.setStrokeColor(line); ctx.setLineWidth(1); ctx.addRect(r); ctx.drawPath(using: .fillStroke)
+            ctx.setFillColor(CGColor(red: 1, green: 0.92, blue: 0.55, alpha: 1))
+            ctx.fill(CGRect(x: r.midX - 1.2, y: 0, width: 2.4, height: h))
+        }
+    }
+
+    /// Warmer Sonnenfleck am Boden, mit schwachen Strahlen schräg von oben
+    static func drawSunbeam(_ ctx: CGContext) {
+        let space = CGColorSpace(name: CGColorSpace.sRGB)!
+        // Strahlen
+        ctx.saveGState()
+        let rays = CGMutablePath()
+        rays.move(to: P(-58, 2)); rays.addLine(to: P(58, 2)); rays.addLine(to: P(8, 74)); rays.addLine(to: P(-70, 74)); rays.closeSubpath()
+        ctx.addPath(rays); ctx.clip()
+        let rg = CGGradient(colorsSpace: space, colors: [CGColor(red: 1, green: 0.88, blue: 0.45, alpha: 0.34), CGColor(red: 1, green: 0.88, blue: 0.45, alpha: 0)] as CFArray, locations: [0, 1])!
+        ctx.drawLinearGradient(rg, start: P(0, 2), end: P(-30, 74), options: [])
+        ctx.restoreGState()
+        // Fleck
+        ctx.saveGState()
+        ctx.translateBy(x: 0, y: 2)
+        ctx.scaleBy(x: 1, y: 0.16)
+        let g = CGGradient(colorsSpace: space, colors: [CGColor(red: 1, green: 0.84, blue: 0.36, alpha: 0.85), CGColor(red: 1, green: 0.86, blue: 0.40, alpha: 0)] as CFArray, locations: [0, 1])!
+        ctx.drawRadialGradient(g, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: 66, options: [])
+        ctx.restoreGState()
     }
 
     /// Roter Laserpunkt mit Schein.
@@ -361,7 +670,7 @@ enum ItemRenderer {
         let line = CGColor(red: 0.30, green: 0.25, blue: 0.22, alpha: 1)
         ctx.setFillColor(Palette.shadow)
         ctx.fillEllipse(in: CGRect(x: -11, y: -2, width: 22, height: 4))
-        switch variant % 3 {
+        switch variant % 4 {
         case 0:
             // Spielzeugmaus
             ctx.setStrokeColor(CGColor(red: 0.85, green: 0.45, blue: 0.55, alpha: 1))
@@ -393,6 +702,19 @@ enum ItemRenderer {
             }
             ctx.setFillColor(CGColor(red: 1, green: 0.85, blue: 0.35, alpha: 1))
             ctx.fillEllipse(in: ellipseRect(P(10, 7), 3.2, 3.2))
+        case 3:
+            // bemaltes Osterei
+            let egg = ellipseRect(P(0, 7.5), 13, 16)
+            ctx.saveGState(); ctx.translateBy(x: 0, y: 7.5); ctx.rotate(by: -0.2); ctx.translateBy(x: 0, y: -7.5)
+            ctx.setFillColor(CGColor(red: 0.55, green: 0.78, blue: 0.98, alpha: 1)); ctx.fillEllipse(in: egg)
+            ctx.saveGState(); ctx.addEllipse(in: egg); ctx.clip()
+            ctx.setStrokeColor(CGColor(red: 1, green: 0.85, blue: 0.35, alpha: 1)); ctx.setLineWidth(2.2)
+            ctx.strokeLineSegments(between: [P(-8, 6), P(8, 9)])
+            ctx.setFillColor(CGColor(red: 0.98, green: 0.45, blue: 0.58, alpha: 1))
+            for p in [P(-3, 12), P(3, 2.5), P(-1, 3)] { ctx.fillEllipse(in: ellipseRect(p, 2.6, 2.6)) }
+            ctx.restoreGState()
+            ctx.setStrokeColor(line); ctx.setLineWidth(1.1); ctx.strokeEllipse(in: egg)
+            ctx.restoreGState()
         default:
             // Herbstblatt
             let leaf = CGMutablePath()
@@ -618,6 +940,19 @@ final class ItemView: NSView {
         manager?.position(item)
     }
 
+    /// Rechtsklick: kleines Menü – erst dort wird weggeräumt (bzw. das Geschenk eingesammelt)
+    override func menu(for event: NSEvent) -> NSMenu? {
+        guard let item = item, !dragging, !item.vanishing else { return nil }
+        let name = tr(DesktopItem.displayTitle(item.kind).lowercased(), DesktopItem.displayTitle(item.kind))   // „Put away box“
+        let title = item.kind == .gift ? tr("Pick up \(name)", "\(name) aufheben") : tr("Put away \(name)", "\(name) wegräumen")
+        let menu = NSMenu()
+        menu.addItem(ActionItem(title) { [weak self, weak item] in
+            guard let item = item else { return }
+            self?.manager?.remove(item)
+        })
+        return menu
+    }
+
     override func mouseUp(with event: NSEvent) {
         guard let item = item else { return }
         if dragging {
@@ -648,6 +983,8 @@ final class ItemManager: CatWorld {
     var onBallMoved: (() -> Void)?
     /// Geschenk wurde eingesammelt
     var onGiftCollected: (() -> Void)?
+    /// Ein Überraschungs-Möbel wurde per Rechtsklick weggeräumt
+    var onFurnitureRemoved: (() -> Void)?
     /// Etwas hat sich geändert – speichern
     var onChange: (() -> Void)?
 
@@ -666,6 +1003,7 @@ final class ItemManager: CatWorld {
     }
 
     func item(_ k: DesktopItem.Kind) -> DesktopItem? { items.first { $0.kind == k && !$0.vanishing } }
+    var furniture: DesktopItem? { items.first { $0.isFurniture && !$0.vanishing } }
     var bowl: DesktopItem? { item(.bowl) }
     var gift: DesktopItem? { item(.gift) }
     var toys: [DesktopItem] { items.filter { $0.isToy && !$0.vanishing } }
@@ -775,6 +1113,14 @@ final class ItemManager: CatWorld {
         }
     }
 
+    /// Rechtsklick: Geschenk einsammeln, alles andere verblasst.
+    func remove(_ item: DesktopItem) {
+        guard !item.vanishing else { return }
+        if item.kind == .gift { clicked(item); return }
+        vanish(item)
+        if item.isFurniture { onFurnitureRemoved?() }
+    }
+
     func dropped(_ item: DesktopItem) {
         if item.isToy && abs(item.vx) > 60 { onBallMoved?() }
     }
@@ -795,6 +1141,18 @@ final class ItemManager: CatWorld {
             if i.kind == .bowl && ((i.amount <= 0 && i.untouched > 3) || i.untouched > 600) { vanish(i) }
             if i.isToy && i.untouched > 120 { vanish(i) }
 
+            if i.kind == .sunbeam {
+                // wandert langsam mit der Sonne – und ist irgendwann weg
+                i.x += (Int(i.amount) % 2 == 0 ? 1 : -1) * 1.4 * s * dt
+                position(i)
+                let vf = visibleFrame(at: P(i.x, i.y + 5))
+                var gone = i.x < vf.minX + 60 * s || i.x > vf.maxX - 60 * s
+                // nicht hinter das Dock wandern (sonst rutscht Büsi hinterher)
+                if let sc = NSScreen.screens.first(where: { $0.frame.contains(P(i.x, i.y + 5)) }),
+                   let d = DesktopWorld.dockPlatform(sc), i.x > d.minX - 70 * s, i.x < d.maxX + 70 * s { gone = true }
+                if gone { vanish(i); onChange?() }
+                continue
+            }
             if i.resting && !i.isMoving { continue }
             let vf = visibleFrame(at: P(i.x, max(i.y, 0) + 5))
             let ground = vf.minY
@@ -888,6 +1246,10 @@ final class ItemManager: CatWorld {
     func spot(_ kind: DesktopItem.Kind) -> (x: CGFloat, y: CGFloat)? {
         guard let i = item(kind), !i.held, !i.isMoving else { return nil }
         return (i.x, i.y)
+    }
+
+    func obstacles() -> [(kind: DesktopItem.Kind, x: CGFloat, y: CGFloat)] {
+        items.filter { !$0.isToy && !$0.vanishing && !$0.held }.map { ($0.kind, $0.x, $0.y) }
     }
 
     func eat(_ amount: CGFloat) -> CGFloat {

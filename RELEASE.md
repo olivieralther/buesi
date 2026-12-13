@@ -41,3 +41,14 @@ Wird Büsi später notarisiert, fällt diese Hürde weg – am Code muss dafür 
 - [ ] Adoption: Name und Fell wählen
 - [ ] Checkliste von Hand aus `TESTKONZEPT.md`, Abschnitt 5
 - [ ] Lizenz festlegen, falls der Quellcode öffentlich wird
+
+## Hochladen (SFTP)
+
+Einmalig: `.deploy.conf.example` nach `.deploy.conf` kopieren und ausfüllen
+(Server, Benutzer, Webroot), öffentlichen SSH-Schlüssel beim Hoster hinterlegen.
+
+```bash
+./release.sh            # App bauen, DMG/ZIP nach site/download
+./deploy.sh --dry-run   # zeigen, was hochgeladen würde
+./deploy.sh             # hochladen und Erreichbarkeit prüfen
+```

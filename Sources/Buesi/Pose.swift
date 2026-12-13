@@ -80,7 +80,12 @@ struct AnimState {
     var groundLift: CGFloat = 0    // steht erhöht (z. B. im Katzenbett), Einheiten
     var hop: CGFloat = 0           // Sprunghöhe über dem Untergrund, Einheiten
     var hat: Hat = .none           // Weihnachtsmütze, Partyhut …
-    var collar = true              // Schweizer Halsband
+    var collar: CollarStyle = .swiss
+    var initial = "B"              // Anfangsbuchstabe fürs Namensschild
     var airborne: CGFloat = 0      // 0..1 mitten im Sprung (Schatten ausblenden)
     var blep: CGFloat = 0          // 0..1 Zungenspitze guckt raus
+    // Phasen werden Bild für Bild aufsummiert: sin(time × Tempo) springt, sobald sich das Tempo ändert
+    // (bei grossem time schon minimal) – das liess den Schwanz beim Hinsetzen/Aufstehen zappeln.
+    var tailPhase: CGFloat = 0
+    var breathPhase: CGFloat = 0
 }

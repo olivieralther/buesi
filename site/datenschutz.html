@@ -3,105 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Datenschutz – Büsi</title>
-<meta name="robots" content="noindex">
+<title>Datenschutz · Büsi</title>
 <link rel="icon" href="/img/favicon.png">
-<style>
-  :root {
-    --bg: #fff8ef; --card: #ffffff; --ink: #3b2a20; --soft: #7a6253; --accent: #e8743b;
-    --accent-dark: #c95a24; --line: #f0e2d2; --red: #d42a2f;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #1f1a17; --card: #2a2420; --ink: #f6ece3; --soft: #c9b6a7; --line: #3a312b; }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
-  a { color: var(--accent-dark); }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
-  header { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 22px; text-decoration: none; color: var(--ink); }
-  .brand img { width: 40px; height: 40px; }
-  nav a { margin-left: 20px; text-decoration: none; color: var(--soft); font-size: 15px; }
-  nav a:hover { color: var(--ink); }
-
-  .hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 32px; align-items: center; padding: 40px 0 60px; }
-  .hero h1 { font-size: 52px; line-height: 1.08; margin: 0 0 18px; letter-spacing: -0.02em; }
-  .hero p.lead { font-size: 20px; color: var(--soft); margin: 0 0 28px; }
-  .hero img { width: 100%; max-width: 460px; justify-self: center; filter: drop-shadow(0 12px 24px rgba(120,70,30,.15)); }
-  .btn { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; font-weight: 650;
-         padding: 14px 26px; border-radius: 14px; font-size: 18px; box-shadow: 0 6px 18px rgba(232,116,59,.35); }
-  .btn:hover { background: var(--accent-dark); }
-  .meta { color: var(--soft); font-size: 14px; margin-top: 12px; }
-
-  section { padding: 56px 0; border-top: 1px solid var(--line); }
-  h2 { font-size: 34px; margin: 0 0 10px; letter-spacing: -0.01em; }
-  .sub { color: var(--soft); margin: 0 0 32px; font-size: 18px; }
-
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 14px 18px 20px; }
-  .card img { width: 100%; aspect-ratio: 540 / 435; object-fit: contain; }
-  .card h3 { margin: 6px 0 4px; font-size: 18px; }
-  .card p { margin: 0; color: var(--soft); font-size: 15px; }
-
-  .wide { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px; }
-
-  .promise { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
-  .promise div { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
-  .promise b { display: block; font-size: 17px; margin-bottom: 4px; }
-  .promise span { color: var(--soft); font-size: 15px; }
-
-  ol.steps { padding-left: 0; list-style: none; counter-reset: s; display: grid; gap: 14px; }
-  ol.steps li { counter-increment: s; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px 16px 62px; position: relative; }
-  ol.steps li::before { content: counter(s); position: absolute; left: 18px; top: 14px; width: 30px; height: 30px; border-radius: 50%;
-                        background: var(--accent); color: #fff; font-weight: 700; display: grid; place-items: center; }
-  .note { background: var(--card); border-left: 4px solid var(--accent); border-radius: 10px; padding: 14px 18px; color: var(--soft); font-size: 15px; }
-  code { background: var(--line); padding: 2px 6px; border-radius: 6px; font-size: 14px; word-break: break-all; }
-  details { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin-bottom: 10px; }
-  summary { cursor: pointer; font-weight: 600; }
-  details p { color: var(--soft); margin: 10px 0 0; }
-  footer { padding: 40px 0 60px; color: var(--soft); font-size: 14px; border-top: 1px solid var(--line); }
-  .cross { display: inline-grid; place-items: center; width: 18px; height: 18px; background: var(--red); color: #fff; border-radius: 3px; font-size: 14px; font-weight: 800; vertical-align: -3px; }
-
-  @media (max-width: 760px) {
-    .hero { grid-template-columns: 1fr; padding-top: 10px; }
-    .hero h1 { font-size: 38px; }
-    nav { display: none; }
-  }
-</style>
+<link rel="stylesheet" href="/style.css?v=2">
 </head>
 <body>
-<div class="wrap">
-  <header><a class="brand" href="/"><img src="/img/icon.png" alt="">Büsi</a></header>
-  <section style="border-top:none">
-    <!-- VORLAGE: Alle [Platzhalter] ersetzen. Keine Rechtsberatung – im Zweifel fachkundig prüfen lassen. -->
-    <h2>Datenschutz</h2>
-    <p class="sub">Kurz gesagt: Die App sammelt nichts, und diese Website so wenig wie technisch möglich.</p>
-    <p><b>Verantwortlich</b><br>
-    [Vorname Nachname], [Strasse Nr.], [PLZ Ort], [Land] – [kontakt@buesi.app]</p>
-
-    <p><b>Die App Büsi</b><br>
-    Büsi verbindet sich nie mit dem Internet und überträgt keine Daten. Name, Fell und Erlebnisse deines Büsi werden nur lokal auf deinem Mac gespeichert
-    (<code>~/Library/Application Support/Büsi</code>). Um auf Fenster zu klettern, liest die App die Position und Grösse offener Fenster –
+<div class="wrap legal">
+  <header><a class="brand" href="/de/"><img src="/img/icon.png" alt="">Büsi</a></header>
+  <section class="box">
+    <h1>Datenschutz</h1>
+    <p class="lead">Kurz gesagt: Die App sammelt nichts, und diese Website so wenig wie technisch möglich.</p>
+    <h3>Verantwortlich</h3>
+    <p>Olivier Alther, Schweiz. Kontakt über <a href="https://olivieralther.ch/">olivieralther.ch</a></p>
+    <h3>Die App Büsi</h3>
+    <p>Büsi verbindet sich nie mit dem Internet und überträgt keine Daten. Name, Fell und Erlebnisse deines Büsi werden nur lokal auf deinem Mac gespeichert
+    (<code>~/Library/Application Support/Büsi</code>). Um auf Fenster zu klettern, liest die App die Position und Grösse offener Fenster,
     nie deren Inhalt oder Titel. Diese Angaben verlassen deinen Mac nicht.</p>
-
-    <p><b>Diese Website</b><br>
-    Die Seite verwendet keine Cookies, keine Analyse- oder Trackingdienste, keine Schriften oder Skripte von Dritten.</p>
-
-    <p><b>Spenden</b><br>
-    Der Knopf „Leckerli spendieren“ ist ein gewöhnlicher Link zu Ko-fi (Ko-fi Labs Ltd., Grossbritannien). Erst wenn du ihn anklickst,
-    verlässt du diese Seite; für alles Weitere gelten die Datenschutzbestimmungen von Ko-fi und des gewählten Zahlungsdienstes
-    (PayPal oder Stripe). Ich erhalte dabei nur, was Ko-fi mir übermittelt – etwa deinen Namen oder eine Nachricht, falls du sie angibst.</p>
-    <p>Beim Aufruf speichert der Webserver unseres Hosters [Name des Hosters, Land] automatisch technische Angaben in Server-Logdateien:
-    IP-Adresse, Datum und Uhrzeit, aufgerufene Datei, Browser und Betriebssystem, verweisende Seite. Das ist nötig, um die Seite sicher
-    auszuliefern. Die Logdateien werden nach [Anzahl] Tagen gelöscht und nicht mit anderen Daten zusammengeführt.
-    [Für Nutzende aus der EU: Rechtsgrundlage ist das berechtigte Interesse am sicheren Betrieb, Art. 6 Abs. 1 lit. f DSGVO.]</p>
-
-    <p><b>Deine Rechte</b><br>
-    Du kannst Auskunft über deine Daten verlangen sowie deren Berichtigung oder Löschung. Schreib dazu an [kontakt@buesi.app].</p>
-    <p>Stand: [Monat Jahr]</p>
+    <h3>Diese Website</h3>
+    <p>Die Seite verwendet keine Cookies, keine Analyse- oder Trackingdienste und keine Schriften oder Skripte von Dritten.</p>
+    <p>Beim Aufruf speichert der Webserver des Hosters cyon AG (Schweiz) automatisch technische Angaben in Server-Logdateien:
+    IP-Adresse, Datum und Uhrzeit, aufgerufene Adresse, Statuscode, übertragene Datenmenge, Browser und verweisende Seite.
+    Das ist nötig, um die Seite sicher auszuliefern. Die Logdateien werden spätestens nach einem Monat gelöscht und nicht mit anderen Daten zusammengeführt.
+    Aus diesen Logdateien zähle ich ausserdem, wie oft Büsi heruntergeladen wurde und ob der Download von der deutschen oder englischen Seite kam.
+    Dabei bleiben nur Tageszahlen übrig, keine IP-Adressen und keine Browserangaben.</p>
+    <p>Für Nutzende aus der EU: Rechtsgrundlage ist das berechtigte Interesse am sicheren Betrieb der Website, Art. 6 Abs. 1 lit. f DSGVO.</p>
+    <h3>Spenden</h3>
+    <p>Der Knopf „Leckerli spendieren“ ist ein gewöhnlicher Link zu Ko-fi (Ko-fi Labs Ltd., Grossbritannien). Erst wenn du ihn anklickst,
+    verlässt du diese Seite. Für alles Weitere gelten die Datenschutzbestimmungen von Ko-fi und des gewählten Zahlungsdienstes
+    (PayPal oder Stripe). Ich erhalte dabei nur, was Ko-fi mir übermittelt, etwa deinen Namen oder eine Nachricht, falls du sie angibst.</p>
+    <h3>Deine Rechte</h3>
+    <p>Du kannst Auskunft über deine Daten verlangen sowie deren Berichtigung oder Löschung. Melde dich dazu über <a href="https://olivieralther.ch/">olivieralther.ch</a>.</p>
+    <p class="meta">Stand: Dezember 2026</p>
   </section>
-  <footer><a href="/">Zurück zur Startseite</a></footer>
+  <footer><a href="/de/">Zurück zur Startseite</a> · <a href="/" lang="en">Home (English)</a></footer>
 </div>
 </body>
 </html>

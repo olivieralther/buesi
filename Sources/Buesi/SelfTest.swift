@@ -10,7 +10,8 @@ enum SelfTest {
     final class FakeWorld: CatWorld {
         var bowl: (x: CGFloat, y: CGFloat, amount: CGFloat)?
         var balls: [(x: CGFloat, y: CGFloat, vx: CGFloat, vy: CGFloat)] = []
-        var box: (x: CGFloat, y: CGFloat)?
+        /// Überraschungs-Möbel (Karton, Tüte, Kissen, Katzenbaum)
+        var furniture: (kind: DesktopItem.Kind, x: CGFloat, y: CGFloat)?
         var hasGift = false
         var giftAge: CGFloat = 0
         var toyName = "Wollknäuel"
@@ -32,11 +33,15 @@ enum SelfTest {
             balls[0].vy = vy
         }
         func placeGift(x: CGFloat, y: CGFloat, variant: Int) { hasGift = true; giftAge = 0 }
+        func obstacles() -> [(kind: DesktopItem.Kind, x: CGFloat, y: CGFloat)] {
+            var o: [(kind: DesktopItem.Kind, x: CGFloat, y: CGFloat)] = []
+            if let f = furniture { o.append(f) }
+            if let b = bowl { o.append((.bowl, b.x, b.y)) }
+            return o
+        }
         func spot(_ kind: DesktopItem.Kind) -> (x: CGFloat, y: CGFloat)? {
-            switch kind {
-            case .box: return box
-            default: return nil
-            }
+            guard let f = furniture, f.kind == kind else { return nil }
+            return (f.x, f.y)
         }
 
         func update(dt: CGFloat, floor: (CGFloat) -> (CGFloat, CGFloat, CGFloat)) {
@@ -57,7 +62,7 @@ enum SelfTest {
         }
     }
 
-    struct Win { var id: Int; var rect: CGRect }
+    struct Win { var id: Int; var rect: CGRect; var widget = false }
 
     // MARK: Simulation eines Laufs
 
@@ -119,6 +124,7 @@ enum SelfTest {
             behavior.world = world
             behavior.onTravel = { [weak self] idx in self?.teleport(idx) }
             for _ in 0..<Int.random(in: 0...5) { addWindow() }
+            for _ in 0..<[0, 1, 1, 2, 4].randomElement()! { addWidget() }
             let e = env()
             cat.x = e.maxX + 120
             cat.y = e.groundY
@@ -132,7 +138,18 @@ enum SelfTest {
             let w = CGFloat.random(in: 140...1400), h = CGFloat.random(in: 90...sc.height - 40)
             let x = CGFloat.random(in: sc.minX - 100...sc.maxX - w + 100)
             let y = sc.minY + (Bool.random() ? 0 : CGFloat.random(in: 0...max(0, sc.height - h - 30)))
-            wins.append(Win(id: nextWinID, rect: CGRect(x: x, y: y, width: w, height: h)))
+            // vor den Widgets einreihen (die liegen hinter allen Fenstern)
+            wins.insert(Win(id: nextWinID, rect: CGRect(x: x, y: y, width: w, height: h)), at: wins.firstIndex { $0.widget } ?? wins.count)
+            nextWinID += 1
+        }
+
+        /// Desktop-Widget: klein, schwebt irgendwo auf dem Schreibtisch, hinter allen Fenstern
+        func addWidget() {
+            let sc = screens.randomElement()!
+            let size = [CGSize(width: 170, height: 170), CGSize(width: 360, height: 170), CGSize(width: 360, height: 380)].randomElement()!
+            let x = CGFloat.random(in: sc.minX + 8...sc.maxX - size.width - 8)
+            let y = CGFloat.random(in: sc.minY + 40...max(sc.minY + 41, sc.maxY - size.height - 40))
+            wins.append(Win(id: nextWinID, rect: CGRect(origin: P(x, y), size: size), widget: true))
             nextWinID += 1
         }
 
@@ -154,11 +171,15 @@ enum SelfTest {
                     segs = o
                 }
                 for sg in segs where sg.1 - sg.0 >= 96 {
-                    out.append(Platform(id: w.id, isFront: i == 0, minX: sg.0, maxX: sg.1, y: top, anchorX: r.minX,
-                                        winMinX: r.minX, winMaxX: r.maxX, bottom: r.minY))
+                    out.append(Platform(id: w.id, isFront: i == 0 && !w.widget, minX: sg.0, maxX: sg.1, y: top, anchorX: r.minX,
+                                        winMinX: r.minX, winMaxX: r.maxX, bottom: r.minY, isWidget: w.widget))
                 }
             }
             if home == 0, let d = dock { out.append(d) }
+            if let f = world.furniture, f.kind == .tree {
+                out.append(Platform(id: DesktopWorld.treeID, isFront: false, minX: f.x - DesktopItem.treeHalf, maxX: f.x + DesktopItem.treeHalf,
+                                    y: f.y + DesktopItem.treeTop, anchorX: f.x))
+            }
             return out
         }
 
@@ -197,8 +218,12 @@ enum SelfTest {
             e.laserName = "Laserpunkt"
             e.season = season
             e.birthday = birthday
-            if let sid = cat.surfaceID, let pl = pls.filter({ $0.id == sid }).min(by: { dist($0) < dist($1) }) {
+            if let sid = cat.surfaceID, !pls.contains(where: { $0.id == sid }) {
                 e.surface = .window
+                e.groundY = cat.y
+            } else if let sid = cat.surfaceID, let pl = pls.filter({ $0.id == sid }).min(by: { dist($0) < dist($1) }) {
+                e.surface = .window
+                e.onWidget = pl.isWidget
                 e.groundY = pl.y
                 if pl.maxX - pl.minX > 44 { e.minX = pl.minX + 22; e.maxX = pl.maxX - 22 }
                 else { e.minX = (pl.minX + pl.maxX) / 2; e.maxX = e.minX }
@@ -285,12 +310,20 @@ enum SelfTest {
             case 64..<67:
                 count("aufwecken")
                 behavior.wake()
-            case 67..<72:                                 // Karton
-                count("karton")
-                if world.box == nil {
-                    world.box = (CGFloat.random(in: e.floorMinX...e.floorMaxX), e.floorY)
-                    behavior.boxAppeared(env: e)
-                } else if !behavior.inBox { world.box = nil }
+            case 67..<72:                                 // Überraschungs-Möbel
+                if world.furniture == nil {
+                    let k = DesktopItem.furnitureKinds.randomElement()!
+                    count("möbel: \(k.rawValue)")
+                    // wie in der App: nicht direkt unter Büsi
+                    var x = CGFloat.random(in: e.floorMinX + 60...e.floorMaxX - 60)
+                    for _ in 0..<12 where abs(x - cat.x) < 130 { x = CGFloat.random(in: e.floorMinX + 60...e.floorMaxX - 60) }
+                    world.furniture = (k, x, e.floorY)
+                    behavior.furnitureAppeared(k, env: env())
+                } else if Bool.random() {
+                    // Rechtsklick: weg, auch wenn sie gerade drin oder oben ist
+                    if behavior.inBox || cat.surfaceID == DesktopWorld.treeID { count("rechtsklick (besetzt)") }
+                    world.furniture = nil
+                } else if !behavior.inBox && cat.surfaceID != DesktopWorld.treeID { world.furniture = nil }
             case 72..<76:                                 // Bildschirm wählen
                 count("bildschirm")
                 if Bool.random() {
@@ -319,7 +352,7 @@ enum SelfTest {
             default:
                 count("fenster öffnen")
                 if wins.count < 7 { addWindow() }
-                if Bool.random(), !wins.isEmpty { wins.insert(wins.removeLast(), at: 0) }   // nach vorne holen
+                if Bool.random(), let i = wins.lastIndex(where: { !$0.widget }) { wins.insert(wins.remove(at: i), at: 0) }   // nach vorne holen
             }
         }
 
@@ -374,7 +407,7 @@ enum SelfTest {
             .idle: 12, .walk: 150, .run: 150, .doze: 15, .sleep: 3300, .wake: 8, .petted: 12, .falling: 8,
             .eat: 20, .play: 30, .meow: 4, .purr: 14, .groom: 14, .lounge: 85, .tailChase: 7, .butterfly: 12,
             .startle: 3, .hide: 30, .gift: 4, .jump: 3, .peek: 140, .sniff: 6, .laser: 250, .knead: 8, .rub: 10,
-            .climbWall: 40,
+            .climbWall: 40, .scratch: 7,
         ]
 
         func check(dt: CGFloat, env e: Environment) {
@@ -385,6 +418,12 @@ enum SelfTest {
                 trace.append(String(format: "%.1f ", t) + line)
                 if trace.count > 14 { trace.removeFirst() }
                 changes.append(t)
+                if a == .duck { count("✓ versteckt sich hinter Widget") }
+                if a == .scratch { count("✓ kratzt am Katzenbaum") }
+                if cat.surfaceID == DesktopWorld.treeID && !behavior.isBusy { count("✓ auf dem Katzenbaum") }
+                if behavior.inBox, let f = world.furniture { count("✓ in/auf \(f.kind.rawValue)") }
+                if e.onWidget { count("auf widget (wechsel)") }
+                if a == .jump, wins.contains(where: { $0.widget }) { count("sprung (mit widgets)") }
             }
             // I1
             if !cat.x.isFinite || !cat.y.isFinite || !behavior.target.stand.isFinite || !behavior.speed.isFinite {
@@ -418,13 +457,27 @@ enum SelfTest {
             let airborneActs: Set<BehaviorEngine.Activity> = [.jump, .falling, .held, .climbWall]
             if !airborneActs.contains(a) {
                 if cat.surfaceID == nil && abs(cat.y - screens[home].minY) > 0.5 { fail("I8", "schwebt ohne Fläche") }
-                if cat.surfaceID != nil && abs(cat.y - e.groundY) > 0.5 { fail("I8", "nicht auf ihrer Fläche") }
+                if cat.surfaceID != nil && abs(cat.y + behavior.sink - e.groundY) > 0.5 { fail("I8", "nicht auf ihrer Fläche") }
+                // I12: steckt nur hinter einem Widget und nur beim Versteckspiel
+                if (behavior.sink > 1 && !e.onWidget) || (a != .duck && behavior.sinkTarget > 0) { fail("I12", "steckt ohne Versteckspiel hinter der Kante") }
             }
             // I9: Fläche existiert
             if let sid = cat.surfaceID, !behavior.isBusy, !platforms().contains(where: { $0.id == sid }) {
                 missingSurfaceFor += dt
             } else { missingSurfaceFor = 0 }
             if missingSurfaceFor > 0.6 { fail("I9", "Fläche existiert nicht mehr"); missingSurfaceFor = -1000 }
+            // I14: liegt nicht halb vor Karton, Tüte, Kissen oder Katzenbaum
+            let resting: Set<BehaviorEngine.Activity> = [.sleep, .doze, .lounge, .knead]
+            if resting.contains(a), e.onFloor, !behavior.inBox, behavior.elapsed > 0.5, let f = world.furniture,
+               abs(f.y - e.floorY) < 4, abs(f.x - cat.x) < DesktopItem.footprint(f.kind) + 10 {
+                fail("I14", "liegt vor \(f.kind.rawValue)")
+            }
+            // I13: sitzt nur in etwas, das auch da ist; kratzt nur am Katzenbaum
+            if behavior.inBox {
+                let ok = world.furniture.map { $0.kind == behavior.nestKind && abs($0.x - cat.x) < 20 } ?? false
+                if !ok { fail("I13", "sitzt in nichts") }
+            }
+            if a == .scratch && world.furniture?.kind != .tree && behavior.elapsed > 0.1 { fail("I13", "kratzt ohne Katzenbaum") }
             // I11: Füttern → fressen
             if let f = feedAt {
                 if a == .eat { feedAt = nil; count("✓ frisst nach füttern") }

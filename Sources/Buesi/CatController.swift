@@ -14,14 +14,18 @@ final class CatController {
     private var homeIndex = 0
     private var ride: (id: Int, anchorX: CGFloat)?
     private var lostTimer: CGFloat = 0
-    /// Wann der Karton wieder verschwindet bzw. wann wieder einer auftauchen darf
+    /// Wann das Überraschungs-Möbel wieder verschwindet bzw. wann wieder eins auftauchen darf
     private var boxUntil: Date?
     private var nextBoxCheck = Date().addingTimeInterval(.random(in: 300...900))
+    private var lastFurniture: DesktopItem.Kind?
     /// Zuletzt gewähltes Spielzeug (Spielen bringt jedes Mal etwas anderes)
     private var recentToys: [String] = []
     private var hat: Hat = .none
     private var season: Season = Calendarium.season()
     private var birthday = false
+    private var holiday: Holiday? = Calendarium.holiday()
+    /// Nächste kleine Feiertags-Überraschung (Konfetti an der Fasnacht, Herzchen am Valentinstag)
+    private var nextFestive: CFTimeInterval = CACurrentMediaTime() + .random(in: 20...60)
 
     private let panel: CatPanel
     private let view: CatView
@@ -58,7 +62,7 @@ final class CatController {
 
     private var scale: CGFloat { Settings.scale }
 
-    enum ParticleKind { case heart, z, text(String, bubble: Bool) }
+    enum ParticleKind { case heart, z, text(String, bubble: Bool), confetti(Int), flake }
 
     struct Particle {
         var kind: ParticleKind
@@ -105,6 +109,11 @@ final class CatController {
             self?.save()
         }
         items.onChange = { [weak self] in self?.save() }
+        items.onFurnitureRemoved = { [weak self] in
+            // weggeräumt: eine Weile kommt nichts Neues
+            self?.boxUntil = nil
+            self?.nextBoxCheck = Date().addingTimeInterval(.random(in: 1800...5400))
+        }
         behavior.world = items
 
         cat.onMemory = { [weak self] _ in
@@ -165,6 +174,9 @@ final class CatController {
         vsync = nil
     }
 
+    /// Bis dann bleibt die Bildrate nach einem Haltungswechsel auf 60
+    private var smoothUntil: CFTimeInterval = 0
+
     /// Bildrate nach Aktivität: Bewegung flüssig, Ruhe sparsam.
     private func adaptFrameRate() {
         var want: Double
@@ -183,7 +195,11 @@ final class CatController {
             let settling = abs(pose.stand - t.stand) + abs(pose.curl - t.curl) + abs(pose.eat - t.eat)
                 + abs(pose.stretch - t.stretch) + abs(pose.loaf - t.loaf) + abs(pose.belly - t.belly)
                 + abs(pose.groom - t.groom) + abs(pose.headDrop - t.headDrop) > 0.04
-            if settling { want = 30 }
+            // 60 statt 30: schnelle Körperbewegungen sehen sonst auf 120 Hz stufig aus. Danach noch kurz
+            // dabeibleiben – jeder Wechsel startet den Takt neu, ständiges Hin und Her würde selbst ruckeln.
+            let now = CACurrentMediaTime()
+            if settling { smoothUntil = now + 1 }
+            if now < smoothUntil { want = 60 }
         }
         if want != fps {
             fps = want
@@ -207,7 +223,10 @@ final class CatController {
             print(String(format: "%7.1f ▶︎ %@", now.truncatingRemainder(dividingBy: 10000), cmd),
                   "plattformen:", e.platforms.map { "\($0.id)@\(Int($0.y)) [\(Int($0.minX))–\(Int($0.maxX))]" },
                   "verstecke:", e.hideSpots.count, "dock:", dockSpan.map { "\(Int($0.lowerBound))–\(Int($0.upperBound))" } ?? "-")
-            if cmd == "newbox" { spawnBox() }
+            if let k = DesktopItem.furnitureKinds.first(where: { cmd == "new" + $0.rawValue }) {   // newbox, newbag, newcushion, newtree
+                if let f = items.furniture { items.vanish(f) }
+                spawnBox(k)
+            }
             else if cmd == "play" { play() }
             else if cmd == "feed" { feed() }
             else if cmd == "call" { call() }
@@ -238,10 +257,12 @@ final class CatController {
         pose.approach(behavior.target, speed: behavior.transitionSpeed, dt: dt)
         updateAnim(dt: dt, env: env)
         updateParticles(dt: dt)
+        updateFestive()
+        updateBell()
         updateSounds()
         items.update(dt: dt)
         items.bowlInFront = behavior.activity == .eat
-        updateBox()
+        updateSurprise()
         positionWindow()
         updateAlpha(dt: dt)
 
@@ -251,6 +272,8 @@ final class CatController {
 
     private func updateAnim(dt: CGFloat, env: Environment) {
         anim.time += dt
+        anim.tailPhase = (anim.tailPhase + dt * lerp(1.6, 2.8, pose.tailEnergy)).truncatingRemainder(dividingBy: 2 * .pi)
+        anim.breathPhase = (anim.breathPhase + dt * 2 * .pi / lerp(2.8, 4.4, pose.curl)).truncatingRemainder(dividingBy: 2 * .pi)
 
         // Laufzyklus
         let spd = behavior.speed
@@ -260,6 +283,7 @@ final class CatController {
         anim.airborne = behavior.airborne
         anim.hat = hat
         anim.collar = Settings.collar
+        anim.initial = cat.name.first.map { String($0).uppercased() } ?? "B"
         anim.gait = approach(anim.gait, clamp(spd / 30, 0, 1) * pose.stand * (1 - pose.stretch), speed: 8, dt: dt)
 
         // Blickrichtung weich
@@ -350,19 +374,64 @@ final class CatController {
         case .gift:
             for _ in 0..<3 { spawn(.heart) }
         case .sniff:
-            particles.append(Particle(kind: .text("schnupper", bubble: false), p: P(f * 44, 62 + .random(in: -4...4)),
+            particles.append(Particle(kind: .text(tr("sniff", "schnupper"), bubble: false), p: P(f * 44, 62 + .random(in: -4...4)),
                                       v: P(f * 6, 9), life: 1.2, size: 8))
         case .heart:
-            particles.append(Particle(kind: .heart, p: P(f * 8 + .random(in: -14...14), 84),
-                                      v: P(.random(in: -8...8), 22), life: 1.6, size: .random(in: 8...12)))
+            // am Valentinstag gleich doppelt
+            for _ in 0..<(holiday == .valentine ? 2 : 1) {
+                particles.append(Particle(kind: .heart, p: P(f * 8 + .random(in: -14...14), 84),
+                                          v: P(.random(in: -8...8), 22), life: 1.6, size: .random(in: 8...12)))
+            }
+            if holiday == .fasnacht && CGFloat.random(in: 0...1) < 0.4 { confetti() }
         case .meow:
             sound.meow()
-            let text = ["Miau!", "Mau?", "Miiau!", "Mrrau"].randomElement()!
+            let text = (L10n.lang == .en ? ["Meow!", "Mew?", "Meeow!", "Mrrow"] : ["Miau!", "Mau?", "Miiau!", "Mrrau"]).randomElement()!
             particles.removeAll { if case .text(_, true) = $0.kind { return true }; return false }
             particles.append(Particle(kind: .text(text, bubble: true), p: P(f * 34, 104), v: P(0, 4), life: 2.0, size: 11))
         case .purr:
             particles.append(Particle(kind: .text("prrr", bubble: false), p: P(-f * 26 + .random(in: -6...6), 78),
                                       v: P(-f * 5, 10), life: 1.8, size: 9))
+        }
+    }
+
+    /// Eine Handvoll Konfetti über Büsi
+    private func confetti() {
+        for _ in 0..<12 {
+            particles.append(Particle(kind: .confetti(Int.random(in: 0..<6)), p: P(.random(in: -40...40), .random(in: 100...125)),
+                                      v: P(.random(in: -14...14), .random(in: -40 ... -22)), life: .random(in: 1.8...2.8), size: .random(in: 3...4.5)))
+        }
+    }
+
+    /// Ab und zu, wenn sie wach ist: Konfetti an der Fasnacht, ein Herzchen am Valentinstag.
+    private func updateFestive() {
+        // Im Winter rieseln beim Flockenfangen ein paar weitere Flocken mit
+        if season == .winter, behavior.activity == .butterfly, CGFloat.random(in: 0...1) < 0.06 {
+            particles.append(Particle(kind: .flake, p: P(.random(in: -80...80), 140), v: P(.random(in: -6...6), .random(in: -26 ... -16)),
+                                      life: .random(in: 4...6), size: .random(in: 5...8)))
+        }
+        let now = CACurrentMediaTime()
+        guard now > nextFestive else { return }
+        nextFestive = now + .random(in: 45...150)
+        guard !isHidden, !behavior.isAsleep, !behavior.isBusy else { return }
+        switch holiday {
+        case .fasnacht: confetti(); spawn(.earTwitch)
+        case .valentine: spawn(.heart)
+        default: break
+        }
+    }
+
+    /// Glöggli: klingelt leise beim Landen und ab und zu beim Laufen (nur mit Tönen)
+    private var lastBellStep = 0
+    private var lastActivity: BehaviorEngine.Activity = .idle
+    private func updateBell() {
+        let a = behavior.activity
+        defer { lastActivity = a }
+        guard Settings.collar == .bell, Settings.soundEnabled, !isHidden, anim.hat != .santa else { return }
+        if lastActivity == .jump && a != .jump { sound.bell(volume: 0.55) }
+        let step = Int(anim.walkPhase / .pi)
+        if step != lastBellStep {
+            lastBellStep = step
+            if (a == .walk || a == .run) && CGFloat.random(in: 0...1) < (a == .run ? 0.5 : 0.18) { sound.bell(volume: 0.3) }
         }
     }
 
@@ -398,15 +467,19 @@ final class CatController {
         ctx.restoreGState()
 
         // In der Schachtel: Vorderwand vor Büsi
-        if behavior.inBox, let b = items.item(.box) {
+        if behavior.inBox, DesktopItem.walledKinds.contains(behavior.nestKind), let b = items.item(behavior.nestKind) {
             ctx.saveGState()
             ctx.translateBy(x: (b.x - cat.x) / scale, y: (b.y - cat.y) / scale)
-            ItemRenderer.drawBox(ctx, front: true, back: false)
+            switch b.kind {
+            case .bag: ItemRenderer.drawBag(ctx, front: true, back: false)
+            case .pumpkin: ItemRenderer.drawPumpkin(ctx, front: true, back: false)
+            default: ItemRenderer.drawBox(ctx, front: true, back: false)
+            }
             ctx.restoreGState()
         }
 
         if let b = behavior.butterfly {
-            CatRenderer.drawButterfly(ctx, at: b.pos, time: anim.time, alpha: b.alpha)
+            CatRenderer.drawVisitor(ctx, season: season, at: b.pos, time: anim.time, alpha: b.alpha)
         }
 
         for pt in particles {
@@ -417,6 +490,17 @@ final class CatController {
                 CatRenderer.drawHeart(ctx, at: pt.p, size: pt.size * (0.7 + 0.3 * min(1, k * 4)), alpha: alpha)
             case .z:
                 CatRenderer.drawZ(ctx, at: pt.p, size: pt.size * (0.8 + 0.4 * k), alpha: alpha * 0.85)
+            case let .confetti(c):
+                let (col, _, _) = ItemRenderer.toyColors(c)
+                ctx.saveGState()
+                ctx.translateBy(x: pt.p.x, y: pt.p.y)
+                ctx.rotate(by: pt.age * (c % 2 == 0 ? 6 : -5) + CGFloat(c))
+                ctx.scaleBy(x: 1, y: abs(sin(pt.age * 7 + CGFloat(c))) * 0.8 + 0.2)
+                ctx.setFillColor(col.copy(alpha: min(1, (1 - k) * 3))!)
+                ctx.fill(CGRect(x: -pt.size / 2, y: -pt.size * 0.3, width: pt.size, height: pt.size * 0.6))
+                ctx.restoreGState()
+            case .flake:
+                CatRenderer.drawSnowflake(ctx, at: pt.p, size: pt.size, angle: pt.age * 0.8, alpha: min(1, (1 - k) * 3) * 0.9)
             case let .text(s, bubble):
                 let a = bubble ? min(1, (1 - k) * 4) * min(1, k * 10) : alpha * 0.8
                 CatRenderer.drawText(ctx, s, at: pt.p, size: pt.size, alpha: a, bubble: bubble)
@@ -453,8 +537,15 @@ final class CatController {
 
     /// Fenster – und das Dock als Stufe
     private func allPlatforms() -> [Platform] {
-        guard let hs = homeScreen, let d = DesktopWorld.dockPlatform(hs) else { return world.platforms }
-        return world.platforms + [d]
+        var out = world.platforms
+        if let hs = homeScreen, let d = DesktopWorld.dockPlatform(hs) { out.append(d) }
+        // Liegebrett des Katzenbaums – fährt mit, wenn du den Baum verschiebst
+        if let t = items?.item(.tree) {   // items gibt es erst nach dem Start
+            let half = DesktopItem.treeHalf * scale
+            out.append(Platform(id: DesktopWorld.treeID, isFront: false, minX: t.x - half, maxX: t.x + half,
+                                y: t.y + DesktopItem.treeTop * scale, anchorX: t.x))
+        }
+        return out
     }
 
     /// Bereich hinter dem Dock (dort keine Sachen hinstellen – man sähe sie nicht)
@@ -515,9 +606,15 @@ final class CatController {
         env.laserName = laser.name
         env.season = season
         env.birthday = birthday
+        env.holiday = holiday
 
-        if let sid = cat.surfaceID, let pl = platform(sid, in: platforms) {
+        if let sid = cat.surfaceID, platform(sid, in: platforms) == nil {
+            // Fläche gerade verschwunden (z. B. beim Landen): nicht auf den Boden springen – gleich fällt sie
             env.surface = .window
+            env.groundY = cat.y
+        } else if let sid = cat.surfaceID, let pl = platform(sid, in: platforms) {
+            env.surface = .window
+            env.onWidget = pl.isWidget
             env.groundY = pl.y
             let inset = 22 * s
             if pl.maxX - pl.minX > 2 * inset {
@@ -600,6 +697,7 @@ final class CatController {
         let now = Date()
         season = Calendarium.season(now)
         birthday = Calendarium.isBirthday(adopted: cat.adoptedAt, now)
+        holiday = Calendarium.holiday(now)
         hat = currentHat(now)
         if birthday { cat.remember(.firstBirthday) }
         if cat.daysTogether >= 8 {
@@ -685,12 +783,14 @@ final class CatController {
         }
     }
 
-    /// Ab und zu steht einfach ein Karton da – und irgendwann ist er wieder weg.
-    private func updateBox() {
+    /// Ab und zu steht einfach etwas da – Karton, Tüte, Kissen oder Katzenbaum – und irgendwann ist es wieder weg.
+    private func updateSurprise() {
         let now = Date()
         if let until = boxUntil {
-            if now > until && !behavior.inBox {
-                if let b = items.item(.box) { items.vanish(b) }
+            if items.furniture == nil {
+                boxUntil = nil                      // weggeräumt
+            } else if now > until && !behavior.inBox && cat.surfaceID != DesktopWorld.treeID {
+                if let f = items.furniture { items.vanish(f) }
                 boxUntil = nil
                 nextBoxCheck = now.addingTimeInterval(.random(in: 1800...5400))
             }
@@ -700,30 +800,59 @@ final class CatController {
         }
     }
 
-    private func spawnBox() {
-        guard items.item(.box) == nil else { return }
+    /// Was diesmal kommt: meist der Karton, sonst abwechselnd – nie zweimal hintereinander dasselbe.
+    private func pickFurniture() -> DesktopItem.Kind {
+        let d = Calendar.current.dateComponents([.month, .day, .hour], from: Date())
+        let (m, day, h) = (d.month ?? 0, d.day ?? 0, d.hour ?? 12)
+        let halloween = (m == 10 && day >= 15) || (m == 11 && day <= 2)
+        let advent = m == 12 && day <= 26
+        let w: [(DesktopItem.Kind, CGFloat)] = [(.box, 0.35), (.bag, 0.25), (.cushion, 0.2), (.tree, 0.2),
+                                                (.sunbeam, (9..<17).contains(h) ? 0.25 : 0),     // nur tagsüber
+                                                (.pumpkin, halloween ? 0.8 : 0), (.fir, advent ? 0.8 : 0)]
+            .filter { $0.0 != lastFurniture && $0.1 > 0 }
+        var r = CGFloat.random(in: 0..<w.reduce(0) { $0 + $1.1 })
+        for (k, x) in w { if r < x { return k }; r -= x }
+        return w[0].0
+    }
+
+    private func spawnBox(_ forced: DesktopItem.Kind? = nil) {
+        guard items.furniture == nil else { return }
+        let kind = forced ?? pickFurniture()
         let env = environment()
-        let half = DesktopItem.canvas(.box).width / 2 * scale
+        let half = DesktopItem.canvas(kind).width / 2 * scale
         let lo = env.floorMinX + half, hi = env.floorMaxX - half
         guard lo < hi else { return }
         // ein freier Platz, nicht direkt auf Büsi oder den anderen Sachen
-        var x = CGFloat.random(in: lo...hi)
-        for _ in 0..<12 {
-            let free = abs(x - cat.x) > 120 * scale
-                && offDock(x, half: half, env) == x
-                && !items.items.contains { abs($0.x - x) < half + DesktopItem.canvas($0.kind).width / 2 * scale }
-            if free { break }
-            x = CGFloat.random(in: lo...hi)
+        // kein freier Platz → diesmal eben nichts (sonst stünde es z. B. halb am Dock)
+        let found = (0..<12).lazy.map { _ in CGFloat.random(in: lo...hi) }.first { x in
+            abs(x - self.cat.x) > 120 * self.scale
+                && self.offDock(x, half: half, env) == x
+                && !self.items.items.contains { abs($0.x - x) < half + DesktopItem.canvas($0.kind).width / 2 * self.scale }
         }
-        items.place(.box, nearX: x, groundY: env.floorY)
+        guard let x = found else { return }
+        let placed = items.place(kind, nearX: x, groundY: env.floorY)
+        // Sonnenfleck wandert vom Dock weg (gerade = nach rechts, ungerade = nach links)
+        if kind == .sunbeam, let it = placed, let d = dockSpan { it.amount = x < d.lowerBound ? 1 : 0 }
+        lastFurniture = kind
         boxUntil = Date().addingTimeInterval(.random(in: 2700...7200))
-        behavior.boxAppeared(env: environment())
+        behavior.furnitureAppeared(kind, env: environment())
     }
 
     private func placementX(_ env: Environment) -> CGFloat {
         var x = cat.x + cat.facing * 120 * scale
         if x < env.floorMinX || x > env.floorMaxX { x = cat.x - cat.facing * 120 * scale }
-        return offDock(clamp(x, env.floorMinX, env.floorMaxX), half: 30 * scale, env)
+        x = offDock(clamp(x, env.floorMinX, env.floorMaxX), half: 30 * scale, env)
+        // nicht auf Karton, Tüte, Kissen oder Katzenbaum stellen
+        if let f = items.furniture {
+            let reach = (DesktopItem.footprint(f.kind) + 34) * scale
+            if abs(f.x - x) < reach {
+                let side: CGFloat = x >= f.x ? 1 : -1
+                var nx = f.x + side * reach
+                if nx < env.floorMinX || nx > env.floorMaxX { nx = f.x - side * reach }
+                if nx >= env.floorMinX && nx <= env.floorMaxX { x = offDock(nx, half: 30 * scale, env) }
+            }
+        }
+        return x
     }
 
     func sendToSleep() { behavior.sendToSleep(env: environment()) }
@@ -744,7 +873,20 @@ final class CatController {
     /// Partyhut (Geburtstag, Silvester) kommt von selbst; sonst die Weihnachtsmütze, falls gewählt.
     private func currentHat(_ d: Date = Date()) -> Hat {
         if partyDay(d) && Settings.hatOff != partyKey(d) { return .party }
+        if let h = Calendarium.holiday(d), let hh = h.hat, Settings.holidayOff != holidayKey(h, d) { return hh }
         return santaOn(d) ? .santa : .none
+    }
+
+    /// Heutiger Feiertag mit eigenem Accessoire (für das Menü)
+    var holidayToday: Holiday? { Calendarium.holiday().flatMap { $0.hat == nil ? nil : $0 } }
+    var wearsHoliday: Bool { holidayToday?.hat == hat && hat != .none }
+    private func holidayKey(_ h: Holiday, _ d: Date = Date()) -> String { "\(h.rawValue)-\(Calendar.current.component(.year, from: d))" }
+
+    func toggleHoliday() {
+        guard let h = holidayToday else { return }
+        Settings.holidayOff = wearsHoliday ? holidayKey(h) : nil
+        refreshCalendar()
+        dressed(on: wearsHoliday)
     }
     func partyDay(_ d: Date = Date()) -> Bool { Calendarium.hat(adopted: cat.adoptedAt, d) == .party }
     var wearsParty: Bool { hat == .party }
@@ -759,10 +901,13 @@ final class CatController {
     }
 
     /// Accessoires an/aus – sie schüttelt kurz die Ohren und freut sich übers Neue.
-    func toggleCollar() {
-        Settings.collar.toggle()
-        dressed(on: Settings.collar)
+    func setCollar(_ c: CollarStyle) {
+        guard c != Settings.collar else { return }
+        Settings.collar = c
+        dressed(on: c != .none)
+        if c == .bell { sound.bell() }
     }
+
 
     func toggleSanta() {
         let on = !santaOn()
@@ -795,30 +940,36 @@ final class CatController {
     var activityText: String {
         let n = cat.name
         switch behavior.activity {
-        case .sleep: return "\(n) schläft 💤"
-        case .doze: return "\(n) döst …"
-        case .walk: return "\(n) spaziert"
-        case .run: return "\(n) hat die Zoomies!"
-        case .petted, .purr: return "\(n) schnurrt"
-        case .wake: return "\(n) wacht auf"
-        case .held, .falling: return "\(n) wird getragen"
-        case .eat: return "\(n) frisst"
-        case .play: return "\(n) spielt"
-        case .meow: return "\(n) miaut"
-        case .idle: return "\(n) schaut sich um"
-        case .groom: return "\(n) putzt sich"
-        case .lounge: return "\(n) faulenzt"
-        case .tailChase: return "\(n) jagt den eigenen Schwanz"
-        case .butterfly: return "\(n) jagt einen Schmetterling"
-        case .startle: return "\(n) hat sich erschreckt!"
-        case .hide, .peek: return "\(n) versteckt sich"
-        case .gift: return "\(n) bringt dir etwas"
-        case .jump: return "\(n) springt"
-        case .sniff: return "\(n) schnuppert am Mauszeiger"
-        case .laser: return laser.style == .dot ? "\(n) jagt den Laserpunkt" : "\(n) fängt die Feder"
-        case .knead: return "\(n) tritt Milchtritt"
-        case .rub: return "\(n) schmust mit deinem Mauszeiger"
-        case .climbWall: return "\(n) klettert hoch"
+        case .sleep: return tr("\(n) is asleep 💤", "\(n) schläft 💤")
+        case .doze: return tr("\(n) is dozing …", "\(n) döst …")
+        case .walk: return tr("\(n) is strolling", "\(n) spaziert herum")
+        case .run: return tr("\(n) has the zoomies!", "\(n) hat die Zoomies!")
+        case .petted, .purr: return tr("\(n) is purring", "\(n) schnurrt")
+        case .wake: return tr("\(n) is waking up", "\(n) wacht auf")
+        case .held, .falling: return tr("\(n) is being carried", "\(n) wird getragen")
+        case .eat: return tr("\(n) is eating", "\(n) frisst")
+        case .play: return tr("\(n) is playing", "\(n) spielt")
+        case .meow: return tr("\(n) is meowing", "\(n) miaut")
+        case .idle: return tr("\(n) is looking around", "\(n) schaut sich um")
+        case .groom: return tr("\(n) is grooming", "\(n) putzt sich")
+        case .lounge: return tr("\(n) is lazing about", "\(n) faulenzt")
+        case .tailChase: return tr("\(n) is chasing her tail", "\(n) jagt ihren Schwanz")
+        case .butterfly:
+            switch season {
+            case .autumn: return tr("\(n) is chasing a leaf", "\(n) jagt ein Blatt")
+            case .winter: return tr("\(n) is catching snowflakes", "\(n) fängt Schneeflocken")
+            default: return tr("\(n) is chasing a butterfly", "\(n) jagt einen Schmetterling")
+            }
+        case .startle: return tr("\(n) got a fright!", "\(n) hat sich erschreckt!")
+        case .hide, .peek, .duck: return tr("\(n) is hiding", "\(n) versteckt sich")
+        case .gift: return tr("\(n) brings you something", "\(n) bringt dir etwas")
+        case .jump: return tr("\(n) is jumping", "\(n) springt")
+        case .sniff: return tr("\(n) is sniffing the pointer", "\(n) schnuppert am Mauszeiger")
+        case .laser: return laser.style == .dot ? tr("\(n) is chasing the laser dot", "\(n) jagt den Laserpunkt") : tr("\(n) is catching the feather", "\(n) fängt die Feder")
+        case .knead: return tr("\(n) is making biscuits", "\(n) tretelt")
+        case .rub: return tr("\(n) is cuddling your pointer", "\(n) schmust mit deinem Mauszeiger")
+        case .climbWall: return tr("\(n) is climbing up", "\(n) klettert hoch")
+        case .scratch: return tr("\(n) is sharpening her claws", "\(n) wetzt die Krallen")
         }
     }
 

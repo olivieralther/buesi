@@ -13,6 +13,12 @@ if CommandLine.arguments.count >= 3, CommandLine.arguments[1] == "--icon" {
     exit(0)
 }
 
+// `Buesi --frames <ordner>` rendert die Bildfolge der animierten Büsi für die Website.
+if CommandLine.arguments.count >= 3, CommandLine.arguments[1] == "--frames" {
+    Snapshot.renderHeroFrames(to: CommandLine.arguments[2])
+    exit(0)
+}
+
 // `Buesi --selftest [läufe] [minuten]` prüft im Zeitraffer die Regeln aus TESTKONZEPT.md.
 if CommandLine.arguments.count >= 2, CommandLine.arguments[1] == "--selftest" {
     let a = CommandLine.arguments

@@ -35,6 +35,122 @@ enum Snapshot {
         var hook = Pose(); hook.stand = 1; hook.tailHook = 1; hook.tailEnergy = 0.6; hook.headTilt = 0.1
         var blepAnim = AnimState(); blepAnim.blep = 1
         var kneadAnim = AnimState(); kneadAnim.time = 0.26
+        // Für die Landing Page: Überraschungen und Accessoires
+        func sheet(_ name: String, units: CGSize, _ draw: (CGContext) -> Void) {
+            let k: CGFloat = 3
+            guard let c = CGContext(data: nil, width: Int(units.width * k), height: Int(units.height * k), bitsPerComponent: 8, bytesPerRow: 0,
+                                    space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+            if !clear { c.setFillColor(CGColor(red: 0.88, green: 0.90, blue: 0.95, alpha: 1)); c.fill(CGRect(x: 0, y: 0, width: units.width * k, height: units.height * k)) }
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: false)
+            c.scaleBy(x: k, y: k)
+            draw(c)
+            if let img = c.makeImage() {
+                try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?
+                    .write(to: URL(fileURLWithPath: dir).appendingPathComponent(name))
+            }
+        }
+        sheet("surprises.png", units: CGSize(width: 1180, height: 175)) { c in
+            var lift3 = AnimState(); lift3.groundLift = 3
+            var lift7 = AnimState(); lift7.groundLift = 7
+            var tail = Pose(); tail.tailEnergy = 0.3
+            let scenes: [(CGFloat, (CGContext) -> Void)] = [
+                (70, { c in ItemRenderer.drawBox(c, front: false, back: true); CatRenderer.draw(c, pose: lounge, anim: lift3); ItemRenderer.drawBox(c, front: true, back: false) }),
+                (225, { c in ItemRenderer.drawBag(c, front: false, back: true); CatRenderer.draw(c, pose: tail, anim: lift3); ItemRenderer.drawBag(c, front: true, back: false) }),
+                (380, { c in ItemRenderer.drawCushion(c, variant: 1); CatRenderer.draw(c, pose: sleep, anim: lift7) }),
+                (535, { c in ItemRenderer.drawTree(c, variant: 0); c.translateBy(x: 0, y: DesktopItem.treeTop); CatRenderer.draw(c, pose: loaf, anim: AnimState()) }),
+                (690, { c in ItemRenderer.drawSunbeam(c); CatRenderer.draw(c, pose: lounge, anim: AnimState()) }),
+                (850, { c in ItemRenderer.drawPumpkin(c, front: false, back: true); CatRenderer.draw(c, pose: tail, anim: lift3); ItemRenderer.drawPumpkin(c, front: true, back: false) }),
+                (1020, { c in ItemRenderer.drawFir(c); c.translateBy(x: 6, y: 0); CatRenderer.draw(c, pose: sleep, anim: AnimState()) }),
+            ]
+            for (x, d) in scenes { c.saveGState(); c.translateBy(x: x, y: 10); d(c); c.restoreGState() }
+        }
+        sheet("accessories.png", units: CGSize(width: 1180, height: 150)) { c in
+            let looks: [(Hat, CollarStyle)] = [(.none, .swiss), (.none, .bell), (.none, .bow), (.none, .tag), (.santa, .none),
+                                               (.party, .none), (.mask, .none), (.bow, .none), (.bunny, .none), (.flag, .swiss), (.witch, .none)]
+            for (k, (h, col)) in looks.enumerated() {
+                var an = AnimState(); an.hat = h; an.collar = col; an.initial = "B"; an.time = 0.4
+                var po = Pose(); po.headTilt = k % 2 == 0 ? 0.08 : -0.06; po.tailEnergy = 0.3
+                c.saveGState(); c.translateBy(x: 60 + CGFloat(k) * 106, y: 8); c.scaleBy(x: 0.92, y: 0.92)
+                CatRenderer.draw(c, pose: po, anim: an)
+                c.restoreGState()
+            }
+        }
+        // Hüte & Feiertage
+        if let hctx = CGContext(data: nil, width: 8 * 150 * 3, height: 130 * 3, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+            if !clear { hctx.setFillColor(CGColor(red: 0.88, green: 0.90, blue: 0.95, alpha: 1)); hctx.fill(CGRect(x: 0, y: 0, width: 3600, height: 390)) }
+            hctx.scaleBy(x: 3, y: 3)
+            let hats: [Hat] = [.santa, .party, .bunny, .witch, .flag, .mask, .bow, .none]
+            for (k, h) in hats.enumerated() {
+                var an = AnimState(); an.hat = h; an.time = 0.4
+                var po = Pose(); po.headTilt = 0.08
+                hctx.saveGState(); hctx.translateBy(x: 75 + CGFloat(k) * 150, y: 10)
+                CatRenderer.draw(hctx, pose: po, anim: an)
+                hctx.restoreGState()
+            }
+            if let img = hctx.makeImage() {
+                try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?
+                    .write(to: URL(fileURLWithPath: dir).appendingPathComponent("hats.png"))
+            }
+        }
+        // Halsbänder, Saison-Möbel, Besucher & Osterei
+        if let xctx = CGContext(data: nil, width: 9 * 150 * 3, height: 2 * 140 * 3, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+            if !clear { xctx.setFillColor(CGColor(red: 0.88, green: 0.90, blue: 0.95, alpha: 1)); xctx.fill(CGRect(x: 0, y: 0, width: 9 * 450, height: 840)) }
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: xctx, flipped: false)
+            xctx.scaleBy(x: 3, y: 3)
+            for (k, c) in CollarStyle.allCases.enumerated() {
+                var an = AnimState(); an.collar = c; an.initial = "M"
+                xctx.saveGState(); xctx.translateBy(x: 75 + CGFloat(k) * 150, y: 150); CatRenderer.draw(xctx, pose: Pose(), anim: an); xctx.restoreGState()
+            }
+            for (k, d) in [{ (c: CGContext) in CatRenderer.drawButterfly(c, at: P(0, 40), time: 0.1, alpha: 1) },
+                           { c in CatRenderer.drawLeaf(c, at: P(0, 40), time: 0.3, alpha: 1) },
+                           { c in CatRenderer.drawSnowflake(c, at: P(0, 40), size: 11, angle: 0.2, alpha: 1) },
+                           { c in ItemRenderer.drawGift(c, variant: 3) }].enumerated() {
+                xctx.saveGState(); xctx.translateBy(x: 780 + CGFloat(k) * 40, y: 160); xctx.scaleBy(x: 1.5, y: 1.5); d(xctx); xctx.restoreGState()
+            }
+            var lift3 = AnimState(); lift3.groundLift = 3
+            let scenes: [(CGContext) -> Void] = [
+                { c in ItemRenderer.drawPumpkin(c, front: false, back: true); CatRenderer.draw(c, pose: sit, anim: lift3); ItemRenderer.drawPumpkin(c, front: true, back: false) },
+                { c in ItemRenderer.drawFir(c); c.translateBy(x: 6, y: 0); CatRenderer.draw(c, pose: sleep, anim: AnimState()) },
+                { c in ItemRenderer.drawSunbeam(c); CatRenderer.draw(c, pose: lounge, anim: AnimState()) },
+                { c in ItemRenderer.drawPumpkin(c, front: true, back: true) },
+                { c in ItemRenderer.drawFir(c) },
+                { c in ItemRenderer.drawSunbeam(c) },
+            ]
+            for (k, d) in scenes.enumerated() {
+                xctx.saveGState(); xctx.translateBy(x: 90 + CGFloat(k) * 170, y: 8); d(xctx); xctx.restoreGState()
+            }
+            if let img = xctx.makeImage() {
+                try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?
+                    .write(to: URL(fileURLWithPath: dir).appendingPathComponent("extras.png"))
+            }
+        }
+        // Überraschungs-Möbel mit Büsi
+        if let fctx = CGContext(data: nil, width: 5 * 200 * 3, height: 175 * 3, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+            if !clear { fctx.setFillColor(CGColor(red: 0.88, green: 0.90, blue: 0.95, alpha: 1)); fctx.fill(CGRect(x: 0, y: 0, width: 3000, height: 525)) }
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: fctx, flipped: false)
+            fctx.scaleBy(x: 3, y: 3)
+            var lift3 = AnimState(); lift3.groundLift = 3
+            var lift7 = AnimState(); lift7.groundLift = 7
+            var scratch = Pose(); scratch.stand = 0.35; scratch.paw = 1; scratch.eyeOpen = 0.7; scratch.tailEnergy = 0.6
+            var scratchAnim = AnimState(); scratchAnim.time = 0.26
+            let scenes: [(CGContext) -> Void] = [
+                { c in ItemRenderer.drawBox(c, front: false, back: true); CatRenderer.draw(c, pose: lounge, anim: lift3); ItemRenderer.drawBox(c, front: true, back: false) },
+                { c in ItemRenderer.drawBag(c, front: false, back: true); CatRenderer.draw(c, pose: sit, anim: lift3); ItemRenderer.drawBag(c, front: true, back: false) },
+                { c in ItemRenderer.drawCushion(c, variant: 1); CatRenderer.draw(c, pose: sleep, anim: lift7) },
+                { c in ItemRenderer.drawTree(c, variant: 0); c.translateBy(x: 0, y: DesktopItem.treeTop); CatRenderer.draw(c, pose: lounge, anim: AnimState()) },
+                { c in ItemRenderer.drawTree(c, variant: 2); c.translateBy(x: -30, y: 0); CatRenderer.draw(c, pose: scratch, anim: scratchAnim) },
+            ]
+            for (k, d) in scenes.enumerated() {
+                fctx.saveGState(); fctx.translateBy(x: 100 + CGFloat(k) * 200, y: 12); d(fctx); fctx.restoreGState()
+            }
+            if let img = fctx.makeImage() {
+                try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?
+                    .write(to: URL(fileURLWithPath: dir).appendingPathComponent("furniture.png"))
+            }
+        }
         // Alle Fellvarianten (und Weihnachten) nebeneinander
         let looks: [(CoatVariant, Hat)] = CoatVariant.allCases.map { ($0, .none) } + [(.ragdoll, .santa)]
         if let cctx = CGContext(data: nil, width: 5 * 330, height: 2 * 300, bitsPerComponent: 8, bytesPerRow: 0,
@@ -117,6 +233,40 @@ enum Snapshot {
             if name == "startle" { CatRenderer.drawText(ctx, "!", at: P(30, 108), size: 16, alpha: 0.8, bubble: false) }
             let rep = NSBitmapImageRep(cgImage: ctx.makeImage()!)
             try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+        }
+    }
+
+    /// Bildfolge für die animierte Büsi auf der Website (nahtlose Schleife, transparent).
+    /// Schwanz wedelt, sie atmet, zuckt mit dem Ohr, blinzelt und schaut einmal frech mit der Zungenspitze.
+    static func renderHeroFrames(to dir: String, frames n: Int = 72) {
+        Palette.coat = CoatVariant.orange.coat
+        let scale: CGFloat = 3
+        let W = 180 * scale, H = 145 * scale
+        func bump(_ i: Int, _ start: Int, _ len: Int) -> CGFloat {   // 0 → 1 → 0 innerhalb [start, start+len)
+            guard i >= start, i < start + len else { return 0 }
+            return sin(CGFloat(i - start + 1) / CGFloat(len + 1) * .pi)
+        }
+        for i in 0..<n {
+            let t = CGFloat(i) / CGFloat(n)
+            var p = Pose(); p.stand = 1; p.tailHook = 1; p.tailEnergy = 0.7
+            p.headTilt = 0.1 + 0.05 * sin(t * 2 * .pi)
+            var a = AnimState()
+            a.tailPhase = t * 4 * .pi
+            a.breathPhase = t * 6 * .pi
+            a.time = t * 4
+            a.blink = max(bump(i, 22, 4), bump(i, 60, 4))
+            a.earR = bump(i, 8, 5) * 0.9
+            a.look = CGPoint(x: 0.25 * sin(t * 2 * .pi), y: 0.1)
+            a.blep = min(1, bump(i, 36, 14) * 1.6)
+            let ctx = CGContext(data: nil, width: Int(W), height: Int(H), bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+            ctx.translateBy(x: W / 2, y: 10 * scale)
+            ctx.scaleBy(x: scale, y: scale)
+            CatRenderer.draw(ctx, pose: p, anim: a)
+            let rep = NSBitmapImageRep(cgImage: ctx.makeImage()!)
+            try? rep.representation(using: .png, properties: [:])?
+                .write(to: URL(fileURLWithPath: dir).appendingPathComponent(String(format: "hero-%03d.png", i)))
         }
     }
 

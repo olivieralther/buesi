@@ -12,10 +12,10 @@ DMG="dist/Buesi-$VERSION.dmg"
 ZIP="dist/Buesi-$VERSION.zip"
 rm -f "$DMG" "$ZIP"
 
-# DMG: App + Verknüpfung zum Programme-Ordner
+# DMG: App + Verknüpfung zum Programme-Ordner (als „Applications“ – verstehen alle)
 STAGE=$(mktemp -d)
 cp -R "$APP" "$STAGE/"
-ln -s /Applications "$STAGE/Programme"
+ln -s /Applications "$STAGE/Applications"
 hdiutil create -volname "Büsi" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
 rm -rf "$STAGE"
 

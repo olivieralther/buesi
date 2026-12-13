@@ -20,6 +20,11 @@ final class AboutWindow: NSObject {
         window.makeKeyAndOrderFront(nil)
     }
 
+    /// Nach dem Umstellen der Sprache
+    func relabel() {
+        if window.isVisible { rebuild() }
+    }
+
     /// Entwickler-Hilfe: Fensterinhalt als Bild (für `--snapshot`).
     func image() -> NSBitmapImageRep? {
         rebuild()
@@ -30,35 +35,35 @@ final class AboutWindow: NSObject {
 
     private func rebuild() {
         let c = cat
-        window.title = "Über \(c.name)"
+        window.title = tr("About \(c.name)", "Über \(c.name)")
 
         let image = NSImageView(image: NameWindow.catPortrait())
         image.imageScaling = .scaleProportionallyUpOrDown
 
         let df = DateFormatter()
-        df.locale = Locale(identifier: "de_CH")
+        df.locale = L10n.locale
         df.dateStyle = .long
         let days = c.daysTogether
         var rows: [NSView] = [
             image,
             label(c.name, size: 24, weight: .bold),
-            label("Bei dir seit \(df.string(from: c.adoptedAt))", size: 12, color: .secondaryLabelColor),
-            label("\(days) \(days == 1 ? "gemeinsamer Tag" : "gemeinsame Tage")", size: 12, color: .secondaryLabelColor),
+            label(tr("With you since \(df.string(from: c.adoptedAt))", "Bei dir seit \(df.string(from: c.adoptedAt))"), size: 12, color: .secondaryLabelColor),
+            label("\(days) " + (days == 1 ? tr("day together", "gemeinsamer Tag") : tr("days together", "gemeinsame Tage")), size: 12, color: .secondaryLabelColor),
         ]
 
         if !c.memories.isEmpty {
             rows.append(spacer(10))
             let short = DateFormatter()
-            short.locale = Locale(identifier: "de_CH")
-            short.dateFormat = "d. MMM yyyy"
+            short.locale = L10n.locale
+            short.setLocalizedDateFormatFromTemplate("dMMMyyyy")
             for m in c.memories.sorted(by: { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) }) {
-                rows.append(memoryRow(m.date.map { short.string(from: $0) } ?? "Ganz am Anfang", m.text))
+                rows.append(memoryRow(m.date.map { short.string(from: $0) } ?? tr("At the very beginning", "Ganz am Anfang"), m.displayText))
             }
         }
 
         rows.append(spacer(8))
         let links = NSStackView(views: [linkButton("buesi.app", #selector(openSite)),
-                                        linkButton("🐟 Leckerli spendieren", #selector(openTreat))])
+                                        linkButton(tr("🐟 Buy her a treat", "🐟 Ein Leckerli spendieren"), #selector(openTreat))])
         links.spacing = 14
         rows.append(links)
 
@@ -80,8 +85,8 @@ final class AboutWindow: NSObject {
     private static let width: CGFloat = 330
 
     /// Öffnet die Webseite im Browser (die App selbst geht nie ins Internet).
-    @objc private func openSite() { open("https://buesi.app") }
-    @objc private func openTreat() { open("https://buesi.app/#leckerli") }
+    @objc private func openSite() { open(tr("https://buesi.app", "https://buesi.app/de/")) }
+    @objc private func openTreat() { open(tr("https://buesi.app/#treat", "https://buesi.app/de/#leckerli")) }
     private func open(_ s: String) { if let url = URL(string: s) { NSWorkspace.shared.open(url) } }
 
     private func linkButton(_ title: String, _ action: Selector) -> NSButton {

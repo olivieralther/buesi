@@ -4,3 +4,11 @@ build/
 .DS_Store
 dist/
 site/download/
+.deploy.conf
+
+# Download-Zahlen (lokal, nur Tageszahlen)
+stats/
+
+# Lokale Werkzeug-Dateien
+.cyon/
+.claude/

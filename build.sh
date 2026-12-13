@@ -19,6 +19,7 @@ rm -rf "$TMP"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/Sounds/*.wav "$APP/Contents/Resources/"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+cp -R Resources/*.lproj "$APP/Contents/Resources/"
 codesign --force --sign - "$APP" >/dev/null 2>&1 || true
 
 echo "✅ $APP gebaut. Starten mit: open \"$APP\""

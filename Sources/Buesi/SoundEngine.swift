@@ -83,6 +83,41 @@ final class SoundEngine {
         }
     }
 
+    /// Glöggli am Halsband – ein kurzer, heller Ton, im Code erzeugt (keine Aufnahme nötig)
+    private lazy var bellPlayer: AVAudioPlayer? = {
+        let rate = 44100, n = rate * 7 / 10
+        var pcm = [Int16](repeating: 0, count: n)
+        for i in 0..<n {
+            let t = Double(i) / Double(rate)
+            let f = 2350.0
+            var v = sin(2 * .pi * f * t) * exp(-t * 7)
+            v += 0.5 * sin(2 * .pi * f * 2.76 * t) * exp(-t * 11)
+            v += 0.25 * sin(2 * .pi * f * 5.40 * t) * exp(-t * 16)
+            v *= min(1, t * 400)                       // kein Knacksen am Anfang
+            pcm[i] = Int16(max(-1, min(1, v * 0.45)) * 32767)
+        }
+        var data = Data()
+        func u32(_ x: UInt32) { var v = x.littleEndian; data.append(Data(bytes: &v, count: 4)) }
+        func u16(_ x: UInt16) { var v = x.littleEndian; data.append(Data(bytes: &v, count: 2)) }
+        data.append("RIFF".data(using: .ascii)!); u32(UInt32(36 + n * 2)); data.append("WAVE".data(using: .ascii)!)
+        data.append("fmt ".data(using: .ascii)!); u32(16); u16(1); u16(1); u32(UInt32(rate)); u32(UInt32(rate * 2)); u16(2); u16(16)
+        data.append("data".data(using: .ascii)!); u32(UInt32(n * 2))
+        pcm.withUnsafeBytes { data.append(contentsOf: $0) }
+        let p = try? AVAudioPlayer(data: data)
+        p?.enableRate = true
+        p?.prepareToPlay()
+        return p
+    }()
+
+    func bell(volume: Float = 0.5) {
+        let v = baseVolume * volume
+        guard v > 0, let p = bellPlayer else { return }
+        p.volume = v
+        p.rate = Float.random(in: 0.94...1.06)
+        p.currentTime = 0
+        p.play()
+    }
+
     func stopAll() {
         for s in looping { players[s]?.stop() }
         looping.removeAll()

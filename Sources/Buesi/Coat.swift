@@ -43,14 +43,14 @@ enum CoatVariant: String, CaseIterable, Codable {
     var title: String {
         switch self {
         case .ragdoll: return "Ragdoll"
-        case .orange: return "Orange getigert"
-        case .brownTabby: return "Braun getigert"
-        case .grey: return "Britisch Kurzhaar"
-        case .black: return "Schwarz"
-        case .white: return "Weiss"
-        case .tuxedo: return "Schwarz-weiss"
-        case .calico: return "Glückskatze"
-        case .siamese: return "Siamkatze"
+        case .orange: return tr("Orange tabby", "Orange getigert")
+        case .brownTabby: return tr("Brown tabby", "Braun getigert")
+        case .grey: return tr("British Shorthair", "Britisch Kurzhaar")
+        case .black: return tr("Black", "Schwarz")
+        case .white: return tr("White", "Weiss")
+        case .tuxedo: return tr("Tuxedo", "Schwarz-weiss")
+        case .calico: return tr("Calico", "Glückskatze")
+        case .siamese: return tr("Siamese", "Siamkatze")
         }
     }
 
@@ -130,4 +130,6 @@ enum CoatVariant: String, CaseIterable, Codable {
 }
 
 /// Kleine Kopfbedeckungen zu besonderen Tagen.
-enum Hat { case none, santa, party }
+enum Hat { case none, santa, party
+    case bunny, witch, flag, mask, bow     // Ostern, Halloween, 1. August, Fasnacht, Valentinstag
+}

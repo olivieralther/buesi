@@ -15,6 +15,8 @@ struct Platform {
     var winMinX: CGFloat = 0
     var winMaxX: CGFloat = 0
     var bottom: CGFloat = 0
+    /// Ein Desktop-Widget (liegt vor Büsi, aber hinter allen Fenstern)
+    var isWidget = false
 }
 
 /// Eine Fensterkante am Boden, hinter der man sich verstecken kann.
@@ -51,20 +53,33 @@ final class DesktopWorld {
         let minWidth = 96 * scale
         var front: [NSRect] = []           // Fenster, die weiter vorne liegen
         var frontNumber: Int?              // vorderstes normales Fenster
+        let widgetLayers = (Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)..<Int(CGWindowLevelForKey(.normalWindow))
+        let widgetPID = DesktopWorld.widgetHostPID()
+        // Widgets liegen auf derselben Ebene – sie verdecken sich gegenseitig (z. B. übereinander gestapelt)
+        let widgetRects: [Int: NSRect] = Dictionary(uniqueKeysWithValues: list.compactMap { w in
+            guard let pid = (w[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value, pid == widgetPID,
+                  widgetLayers.contains(w[kCGWindowLayer as String] as? Int ?? 0),
+                  let num = (w[kCGWindowNumber as String] as? NSNumber)?.intValue,
+                  let bd = w[kCGWindowBounds as String] as? NSDictionary,
+                  let b = CGRect(dictionaryRepresentation: bd as CFDictionary) else { return nil }
+            return (num, NSRect(x: b.minX, y: primaryTop - b.maxY, width: b.width, height: b.height))
+        })
 
         for w in list {
             let layer = w[kCGWindowLayer as String] as? Int ?? 0
-            guard layer >= 0, layer < Int(CGWindowLevelForKey(.dockWindow)) else { continue }
             let pid = (w[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value ?? 0
+            let isWidget = pid == widgetPID && widgetLayers.contains(layer)
+            guard isWidget || (layer >= 0 && layer < Int(CGWindowLevelForKey(.dockWindow))) else { continue }
             guard pid != me else { continue }
             guard (w[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0.3,
                   let bd = w[kCGWindowBounds as String] as? NSDictionary,
                   let b = CGRect(dictionaryRepresentation: bd as CFDictionary) else { continue }
             let r = NSRect(x: b.minX, y: primaryTop - b.maxY, width: b.width, height: b.height)
             defer { front.append(r) }
-            guard layer == 0, r.width >= 140, r.height >= 90,
+            guard layer == 0 || isWidget, r.width >= 140, r.height >= 90,
                   let num = (w[kCGWindowNumber as String] as? NSNumber)?.intValue else { continue }
-            if frontNumber == nil { frontNumber = num }
+            if frontNumber == nil && !isWidget { frontNumber = num }
+            let others = isWidget ? widgetRects.filter { $0.key != num }.map { $0.value } : []
 
             let top = r.maxY
             guard let screen = NSScreen.screens.first(where: {
@@ -76,12 +91,12 @@ final class DesktopWorld {
             // Oberkante: genug Platz bis zur Menüleiste, nicht zu nah am Boden
             if top + headroom <= vf.maxY && top > vf.minY + 70 * scale {
                 var segs: [(CGFloat, CGFloat)] = [(max(r.minX, screen.frame.minX), min(r.maxX, screen.frame.maxX))]
-                for f in front where f.minY < top + headroom && f.maxY > top - 6 {
+                for f in front + others where f.minY < top + headroom && f.maxY > top - 6 {
                     segs = subtract(segs, f.minX, f.maxX)
                 }
                 for sg in segs where sg.1 - sg.0 >= minWidth {
                     platforms.append(Platform(id: num, isFront: num == frontNumber, minX: sg.0, maxX: sg.1, y: top, anchorX: r.minX,
-                                              winMinX: r.minX, winMaxX: r.maxX, bottom: r.minY))
+                                              winMinX: r.minX, winMaxX: r.maxX, bottom: r.minY, isWidget: isWidget))
                 }
             }
 
@@ -92,7 +107,7 @@ final class DesktopWorld {
                     guard edge > vf.minX + 110 * scale, edge < vf.maxX - 110 * scale else { continue }
                     let outside = P(edge - dir * 60 * scale, probeY)
                     let inside = P(edge + dir * 20 * scale, probeY)
-                    if front.contains(where: { $0.contains(outside) || $0.contains(inside) }) { continue }
+                    if (front + others).contains(where: { $0.contains(outside) || $0.contains(inside) }) { continue }
                     hideSpots.append(HideSpot(edgeX: edge, dir: dir, windowNumber: num))
                 }
             }
@@ -107,6 +122,19 @@ final class DesktopWorld {
             if b < s.1 { out.append((b, s.1)) }
         }
         return out
+    }
+
+    // MARK: Widgets
+
+    private static var widgetPIDCache: (CFTimeInterval, pid_t) = (-100, -1)
+
+    /// Prozess, der die Desktop-Widgets zeichnet (Mitteilungszentrale) – nur die Nummer, keine Inhalte.
+    static func widgetHostPID() -> pid_t {
+        let now = CACurrentMediaTime()
+        if now - widgetPIDCache.0 < 30 { return widgetPIDCache.1 }
+        let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.notificationcenterui").first?.processIdentifier ?? -1
+        widgetPIDCache = (now, pid)
+        return pid
     }
 
     // MARK: Bildschirme
@@ -127,6 +155,8 @@ final class DesktopWorld {
 
     /// Fensternummer, unter der das Dock als Plattform geführt wird
     static let dockID = -1
+    /// Liegebrett des Katzenbaums (ein Gegenstand, kein Fenster)
+    static let treeID = -2
 
     /// Bereich, in dem Büsi lebt: unten bis an den Bildschirmrand (das Dock ist eine Stufe darauf).
     /// Füllt das Dock fast die ganze Breite (z. B. auf dem Laptop), läuft sie einfach oben darauf.

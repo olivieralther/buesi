@@ -17,12 +17,15 @@ Büsi erscheint ohne Dock-Icon; der Katzenkopf in der Menüleiste ist alles, was
 
 ## Was man tun kann
 
-- **Ein Menü** – in der Menüleiste und per Rechtsklick auf Büsi genau gleich: füttern, spielen, schlafen legen/aufwecken · Aussehen (Fell, Accessoires) · Bildschirm (bei mehreren) · Töne (anfangs aus) · verstecken · Über Büsi – bewusst ohne Tastenkürzel
+- **Ein Menü** – in der Menüleiste und per Rechtsklick auf Büsi genau gleich: füttern, spielen, schlafen legen/aufwecken · Aussehen (Fell, Accessoires) · Bildschirm (bei mehreren) · Töne (anfangs aus) · Sprache (automatisch, English, Deutsch) · verstecken · Über Büsi – bewusst ohne Tastenkürzel
 - **Auf Büsi:** anklicken = streicheln, ziehen = hochheben, Rechtsklick = kleines Menü
 - **Spielen** bringt jedes Mal etwas anderes (nie dasselbe wie die letzten paar Male): Wollknäuel, Spielzeugmaus, Glöckchenball, Papierkugel, Stofffisch, Sprungfeder, Feder (schwebt), Weinkorken, Haargummi, Kronkorken mit Schweizerkreuz, Katzenminze-Kissen, Pingpongball, Plüsch-Erdbeere, Pompon, Stoffwürfel, Kastanie, Laserpunkt, Federangel oder ein Schmetterling – manchmal zwei Sachen auf einmal
 - **Fell:** Ragdoll, orange oder braun getigert, Britisch Kurzhaar, schwarz, weiss, schwarz-weiss, Glückskatze, Siam – bei der Adoption wählen, später im Menü „Fell“ wechseln
-- **Accessoires** (Aussehen → Accessoires): Halsband – feines rotes Band mit kleiner Schweizerfahne unter dem Kinn (anfangs aus; zu Weihnachten stattdessen der Schal)
-- **Mützen:** Die Weihnachtsmütze (mit Schal) setzt Büsi in der Weihnachtszeit von selbst auf; ein- oder ausschalten gilt fürs laufende Jahr. Am Geburtstag und an Silvester gibt’s den Partyhut – nur an diesen Tagen im Menü
+- **Halsband** (Aussehen → Accessoires → Halsband): keins (Start), Schweizer Halsband, Glöckchen (klingelt leise beim Laufen und Landen, wenn Töne an sind), Schleife oder Namensschild mit ihrem Anfangsbuchstaben. Zu Weihnachten trägt sie stattdessen den Schal
+- **Feiertage** – Büsi zieht sich von selbst etwas an; nur an diesen Tagen im Menü, mit orangem „Spezial“-Schild, abnehmen gilt fürs laufende Jahr:
+  Fasnacht (Schmudo bis Basler Mittwoch): Augenmaske, ab und zu Konfetti · Valentinstag: rosa Schleife, doppelt so viele Herzli ·
+  Ostern (Karfreitag bis Ostermontag): Hasenohren, Geschenke sind meist bemalte Eier · 31. Juli/1. August: Schweizer Fähnchen ·
+  Halloween (24.–31. Oktober): Hexenhut · Advent bis Stephanstag: Weihnachtsmütze mit Schal · Geburtstag und Silvester: Partyhut
 - **Füttern** stellt einen Napf hin; leer gefressen verschwindet er wieder
 - Name und Fell (acht Varianten) wählt man einmal bei der Adoption, der Charakter wird ausgewürfelt und nie angezeigt
 
@@ -33,16 +36,33 @@ Büsi erscheint ohne Dock-Icon; der Katzenkopf in der Menüleiste ist alles, was
   (nur Position und Grösse der Fenster werden gelesen, keine Inhalte, keine Berechtigungen)
 - Setzt sich ab und zu frech genau auf das Fenster, in dem du gerade arbeitest
 - Läuft unten am Bildschirmrand; das Dock ist eine Stufe: sie hüpft seitlich hinauf, läuft darüber, schläft gern dort und springt am Ende wieder hinunter – nie dahinter (Breite aus der Anzahl Symbole geschätzt)
+- Springt auch auf Desktop-Widgets: taucht dahinter ab und guckt über die Kante hervor (Widgets liegen vor ihr, aber hinter allen Fenstern)
 - Springt auf niedrige Fenster, klettert an der Seitenkante hoher Fenster hoch, gumpt ab und zu von Fenster zu Fenster
-- Spielt Verstecken hinter Fenstern: verschwindet, guckt ein paar Mal hervor (mal kurz, mal lange, mal an der anderen Kante), duckt sich weg, wenn die Maus kommt; schnuppert am Mauszeiger, Zoomies, Schwanz jagen, Schmetterlinge
-- Wandert über alle Bildschirme; schläft manchmal auf dem Dock oder im Karton
-- Ab und zu steht ein Karton da – sie kann nicht widerstehen. Irgendwann ist er wieder weg
-- Bringt manchmal ein kleines Geschenk; Weihnachtsmütze im Advent, Partyhut an Neujahr und am Adoptionstag
+- Spielt Verstecken hinter Fenstern: verschwindet, guckt ein paar Mal hervor (mal kurz, mal lange, mal an der anderen Kante), duckt sich weg, wenn die Maus kommt; schnuppert am Mauszeiger, Zoomies, Schwanz jagen
+- Jagt, was gerade herumfliegt: im Frühling und Sommer Schmetterlinge, im Herbst ein trudelndes Blatt, im Winter Schneeflocken (dann rieseln ein paar mit)
+- Wandert über alle Bildschirme; schläft manchmal auf dem Dock, im Karton oder oben auf dem Katzenbaum
+- Ab und zu steht etwas Neues da – ein Karton, eine Papiertüte, ein Kissen oder ein Katzenbaum (zum Hochspringen und Kratzen); tagsüber manchmal ein Sonnenfleck, der langsam weiterwandert (sie rutscht hinterher); vor Halloween ein Kürbis, im Advent ein Tannenbäumchen mit Päckchen. Sie kann nicht widerstehen. Irgendwann ist es wieder weg; per Rechtsklick → „Wegräumen“ räumst du es (wie jeden Gegenstand) weg. Nie liegt sie halb davor: entweder drin oder daneben
+- Bringt manchmal ein kleines Geschenk (Spielzeugmaus, Blume, Blatt, an Ostern ein bemaltes Ei)
 - Sammelt gemeinsame Erinnerungen (erster Tag, erste Woche, erstes Schnurren, erstes Geschenk, Lieblingsspielzeug, erster Geburtstag)
 - Innen nur drei Zustände: müde, hungrig, anhänglich. Nichts fällt ins Bodenlose, kein Druck, keine Punkte
 
 Büsi lebt auf dem Schreibtisch: über den Symbolen, hinter den Fenstern. Pausiert bei Sperre und Ruhezustand
-und zeichnet nur so oft wie nötig (6–30 Bilder pro Sekunde je nach Aktivität).
+und zeichnet nur so oft wie nötig (5–60 Bilder pro Sekunde je nach Aktivität; 60 nur kurz bei Haltungswechseln).
+
+## Sprachen
+
+Englisch und Deutsch – automatisch wie das System (Deutsch auch bei Schweizerdeutsch), im Menü unter „Sprache“ fest einstellbar.
+Pro App umstellbar unter *Systemeinstellungen → Allgemein → Sprache & Region → Apps*.
+Texte stehen direkt im Code als `tr("English", "Deutsch")` (`L10n.swift`); intern gespeicherte Namen
+(Spielzeug-Statistik, Erinnerungen) bleiben hochdeutsch, damit alte Spielstände passen.
+Zum Testen: `BUESI_LANG=en` bzw. `BUESI_LANG=de`. Landing Page: `site/index.html` (EN) und `site/de/` (DE).
+
+## Downloads zählen
+
+`./stats.sh` liest per SSH die Server-Logs von buesi.app (Zugang wie `deploy.sh` über `.deploy.conf`),
+zählt vollständige Downloads ohne Bots und Doppelklicks und führt Tageszahlen in `stats/downloads.csv`
+(keine IP-Adressen). `./stats.sh --show` zeigt nur die Übersicht. cyon löscht die rohen Logs täglich –
+im my.cyon „Logs archivieren“ einschalten oder das Skript täglich laufen lassen.
 
 ## Aufbau
 
@@ -54,14 +74,15 @@ und zeichnet nur so oft wie nötig (6–30 Bilder pro Sekunde je nach Aktivität
 | `BehaviorEngine+Dock.swift` | Das Dock als Stufe |
 | `BehaviorEngine+Peek.swift` | Versteckspiel hinter Fenstern |
 | `BehaviorEngine+Play.swift` | Spielzeug, Laser/Federangel, Schmetterling, Erschrecken |
+| `BehaviorEngine+Widget.swift` | Hinter Desktop-Widgets abtauchen und hervorgucken |
 | `BehaviorEngine+Rub.swift` | Köpfeln am Mauszeiger |
 | `BehaviorEngine+Specials.swift` | Besondere Ereignisse, Bildschirmwechsel |
 | `Pose.swift` | Pose-Parameter, weiche Übergänge |
 | `CatRenderer.swift` | Prozedurale Zeichnung der Katze (Core Graphics) |
 | `Coat.swift` | Fellvarianten & Mützen |
-| `CatController.swift` | Animationsschleife, Effekte, Spielen, Karton |
+| `CatController.swift` | Animationsschleife, Effekte, Spielen, Überraschungs-Möbel |
 | `DesktopWindow.swift` | Fenster & Maus |
-| `Items.swift` | Napf, Spielzeug, Karton, Geschenk |
+| `Items.swift` | Napf, Spielzeug, Möbel (Karton, Tüte, Kissen, Katzenbaum), Geschenk |
 | `World.swift` | Fensterkanten, Verstecke, Bildschirme, Laserpunkt |
 | `Memories.swift` | Erinnerungen, Jahreszeiten, besondere Tage |
 | `SoundEngine.swift` | Miauen, Fiepen, Schnurren |
@@ -82,7 +103,8 @@ Bewusst nur Miauen, Kätzchen-Fiepen und Schnurren – alles andere bleibt leise
 Entwickler-Hilfen: `…/Buesi --snapshot <ordner>` rendert die Posen als PNG.
 `CFFIXED_USER_HOME=<testordner> …/Buesi --selftest [läufe] [minuten]` prüft im Zeitraffer die Regeln aus `TESTKONZEPT.md`.
 `BUESI_LOG=1 BUESI_DEBUG_SEQ="feed,play,newbox,visit,peek" …/Buesi` löst alle 12 Sekunden das nächste
-Ereignis aus und protokolliert Aktivitätswechsel.
+Ereignis aus und protokolliert Aktivitätswechsel. Möbel: `newbox`, `newbag`, `newcushion`, `newtree`; dazu `box`, `tree`, `scratch`.
+Mit NSUnbufferedIO=YES ist das Protokoll auch in eine Datei sofort lesbar.
 
 ## Veröffentlichen
 

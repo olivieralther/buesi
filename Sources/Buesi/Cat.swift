@@ -93,7 +93,7 @@ final class Cat {
     /// Hält einen Moment fest (jeder nur einmal).
     func remember(_ k: MemoryKind, text: String? = nil, date: Date? = Date()) {
         guard !hasMemory(k) else { return }
-        let m = Memory(id: k.rawValue, date: date, text: text ?? k.text)
+        let m = Memory(id: k.rawValue, date: date, text: text ?? k.stored)
         memories.append(m)
         onMemory?(m)
     }

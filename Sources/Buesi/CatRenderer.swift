@@ -60,8 +60,7 @@ enum CatRenderer {
         }
 
         // Atmen & Laufwippen
-        let breathPeriod = lerp(2.8, 4.4, p.curl)
-        let br = sin(t * 2 * .pi / breathPeriod)
+        let br = sin(a.breathPhase)
         let bob = abs(sin(a.walkPhase)) * 1.6 * a.gait
 
         // Schatten (bleibt am Boden bzw. auf dem Bett)
@@ -164,7 +163,7 @@ enum CatRenderer {
         }
 
         // --- Schwanz
-        let sway = sin(t * lerp(1.6, 2.8, p.tailEnergy)) * p.tailEnergy
+        let sway = sin(a.tailPhase) * p.tailEnergy
         let curlTip = sin(t * 1.3) * 0.5 + 0.5
         let tailSit   = [P(-24, 10), P(-40, 2), P(-14, -3), P(20 + sway * 3, 3 + abs(sway) * 5)]
         var tailStand = [P(-31, 29), P(-47, 37), P(-42 + sway * 8, 60), P(-33 + sway * 12, 68 - curlTip * 3)]
@@ -381,7 +380,7 @@ enum CatRenderer {
 
         // Halsband nur, wenn der Hals frei ist (nicht eingerollt, nicht im Napf)
         let neck = 1 - max(p.curl, p.eat, p.belly)
-        if a.hat == .santa { drawScarf(ctx, time: a.time) } else if neck > 0.5 && a.collar { drawCollar(ctx) }
+        if a.hat == .santa { drawScarf(ctx, time: a.time) } else if neck > 0.5 && a.collar != .none { drawCollar(ctx, a.collar, initial: a.initial, time: a.time) }
 
         let earFold = p.curl * 0.28 + p.held * 0.35 + p.headDrop * 0.12 + p.arch * 0.5
         drawEar(ctx, left: true, angle: a.earL + earFold)
@@ -551,21 +550,71 @@ enum CatRenderer {
             ctx.strokeLineSegments(between: [o, P(fx + sx * 29, -3), o, P(fx + sx * 30, -8), o, P(fx + sx * 28, -12.5)])
         }
 
-        if a.hat != .none { drawHat(ctx, a.hat, time: a.time) }
+        if a.hat != .none { drawHat(ctx, a.hat, time: a.time, fx: fx) }
 
         ctx.restoreGState()
     }
 
-    /// Feines rotes Halsband mit kleiner Schweizerfahne unter dem Kinn.
-    private static func drawCollar(_ ctx: CGContext) {
-        let red = CGColor(red: 0.80, green: 0.16, blue: 0.18, alpha: 1)
-        let line = CGColor(red: 0.52, green: 0.10, blue: 0.12, alpha: 1)
+    /// Feines Halsband unter dem Kinn: Schweizerfähnli, Glöggli, Mäscheli oder Namensschild.
+    private static func drawCollar(_ ctx: CGContext, _ style: CollarStyle, initial: String, time t: CGFloat) {
+        let colors: (CGColor, CGColor) = {
+            switch style {
+            case .bell: return (CGColor(red: 0.22, green: 0.45, blue: 0.82, alpha: 1), CGColor(red: 0.12, green: 0.25, blue: 0.50, alpha: 1))
+            case .bow: return (CGColor(red: 1, green: 0.55, blue: 0.68, alpha: 1), CGColor(red: 0.62, green: 0.22, blue: 0.35, alpha: 1))
+            case .tag: return (CGColor(red: 0.22, green: 0.58, blue: 0.42, alpha: 1), CGColor(red: 0.10, green: 0.34, blue: 0.24, alpha: 1))
+            default: return (CGColor(red: 0.80, green: 0.16, blue: 0.18, alpha: 1), CGColor(red: 0.52, green: 0.10, blue: 0.12, alpha: 1))
+            }
+        }()
+        let (red, line) = colors
         let band = CGMutablePath()
         band.move(to: P(-15, -17.8))
         band.addQuadCurve(to: P(15, -17.8), control: P(0, -23.8))
         ctx.setLineCap(.round)
         ctx.addPath(band); ctx.setStrokeColor(line); ctx.setLineWidth(3.6); ctx.strokePath()
         ctx.addPath(band); ctx.setStrokeColor(red); ctx.setLineWidth(2.4); ctx.strokePath()
+        let gold = CGColor(red: 0.98, green: 0.78, blue: 0.25, alpha: 1)
+        let goldLine = CGColor(red: 0.62, green: 0.44, blue: 0.10, alpha: 1)
+        switch style {
+        case .bell:
+            ctx.saveGState()
+            ctx.translateBy(x: 0, y: -21.5)
+            ctx.rotate(by: sin(t * 3.1) * 0.12)
+            let bell = ellipseRect(P(0, -4), 7.4, 7.4)
+            ctx.setFillColor(gold); ctx.setStrokeColor(goldLine); ctx.setLineWidth(0.9)
+            ctx.addEllipse(in: bell); ctx.drawPath(using: .fillStroke)
+            ctx.strokeLineSegments(between: [P(-3.6, -4.6), P(3.6, -4.6), P(0, -4.6), P(0, -7.6)])
+            ctx.setFillColor(CGColor(gray: 1, alpha: 0.7)); ctx.fillEllipse(in: ellipseRect(P(-1.3, -2.4), 1.8, 1.8))
+            ctx.restoreGState()
+            return
+        case .bow:
+            ctx.saveGState()
+            ctx.translateBy(x: 0, y: -22.5)
+            for sx in [CGFloat(-1), 1] {
+                let loop = CGMutablePath()
+                loop.move(to: .zero)
+                loop.addCurve(to: P(sx * 8, -3), control1: P(sx * 2.5, 5), control2: P(sx * 9, 4))
+                loop.addCurve(to: .zero, control1: P(sx * 7, -7), control2: P(sx * 2.5, -4))
+                ctx.addPath(loop); ctx.setFillColor(red); ctx.setStrokeColor(line); ctx.setLineWidth(0.9)
+                ctx.drawPath(using: .fillStroke)
+            }
+            ctx.addEllipse(in: ellipseRect(.zero, 3.6, 3.6)); ctx.drawPath(using: .fillStroke)
+            ctx.restoreGState()
+            return
+        case .tag:
+            let c = P(0, -25.6)
+            ctx.setFillColor(gold); ctx.setStrokeColor(goldLine); ctx.setLineWidth(0.9)
+            ctx.addEllipse(in: ellipseRect(c, 7.4, 7.4)); ctx.drawPath(using: .fillStroke)
+            let font = NSFont.systemFont(ofSize: 5.2, weight: .heavy)
+            let str = NSAttributedString(string: initial, attributes: [.font: font, .foregroundColor: NSColor(cgColor: goldLine) ?? .brown])
+            let sz = str.size()
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+            str.draw(at: NSPoint(x: c.x - sz.width / 2, y: c.y - sz.height / 2 + 0.3))
+            NSGraphicsContext.restoreGraphicsState()
+            return
+        default:
+            break
+        }
         let flag = CGPath(roundedRect: CGRect(x: -2.7, y: -27.4, width: 5.4, height: 5.4), cornerWidth: 0.8, cornerHeight: 0.8, transform: nil)
         ctx.addPath(flag); ctx.setFillColor(red); ctx.fillPath()
         ctx.setFillColor(CGColor(gray: 1, alpha: 1))
@@ -600,7 +649,7 @@ enum CatRenderer {
     }
 
     /// Mütze im Kopf-Koordinatensystem (Kopf = Ellipse 48×41 um den Ursprung).
-    private static func drawHat(_ ctx: CGContext, _ hat: Hat, time t: CGFloat) {
+    private static func drawHat(_ ctx: CGContext, _ hat: Hat, time t: CGFloat, fx: CGFloat = 0) {
         let line = CGColor(red: 0.35, green: 0.12, blue: 0.14, alpha: 1)
         ctx.setLineJoin(.round)
         ctx.setLineCap(.round)
@@ -653,6 +702,91 @@ enum CatRenderer {
             ctx.setFillColor(CGColor(red: 1, green: 0.45, blue: 0.55, alpha: 1))
             ctx.fillEllipse(in: ellipseRect(P(2, 43), 7, 7))
             ctx.restoreGState()
+        case .bunny:
+            // Haarreif mit langen Hasenohren, eins leicht geknickt
+            let white = CGColor(red: 0.99, green: 0.98, blue: 0.96, alpha: 1)
+            let pink = CGColor(red: 1, green: 0.72, blue: 0.78, alpha: 1)
+            let grey = CGColor(red: 0.45, green: 0.40, blue: 0.42, alpha: 1)
+            let band = CGMutablePath()
+            band.move(to: P(-17, 14)); band.addQuadCurve(to: P(17, 14), control: P(0, 27))
+            ctx.addPath(band); ctx.setStrokeColor(CGColor(red: 0.95, green: 0.55, blue: 0.68, alpha: 1)); ctx.setLineWidth(3); ctx.strokePath()
+            for (k, sx) in [CGFloat(-1), 1].enumerated() {
+                ctx.saveGState()
+                ctx.translateBy(x: sx * 6, y: 19)
+                ctx.rotate(by: -sx * 0.22 + (k == 1 ? sin(t * 1.3) * 0.04 : 0))
+                let ear = ellipseRect(P(0, 15), 10, 30)
+                ctx.setFillColor(white); ctx.setStrokeColor(grey); ctx.setLineWidth(1.3)
+                ctx.addEllipse(in: ear); ctx.drawPath(using: .fillStroke)
+                ctx.setFillColor(pink); ctx.fillEllipse(in: ellipseRect(P(0, 15), 5, 22))
+                ctx.restoreGState()
+            }
+        case .witch:
+            let hat = CGColor(red: 0.30, green: 0.20, blue: 0.42, alpha: 1)
+            let dark = CGColor(red: 0.14, green: 0.09, blue: 0.20, alpha: 1)
+            ctx.saveGState()
+            ctx.rotate(by: 0.12)
+            let brim = ellipseRect(P(0, 17), 50, 9)
+            ctx.addEllipse(in: brim); ctx.setFillColor(hat); ctx.setStrokeColor(dark); ctx.setLineWidth(1.3); ctx.drawPath(using: .fillStroke)
+            let cone = CGMutablePath()
+            cone.move(to: P(-13, 18)); cone.addCurve(to: P(9, 50), control1: P(-9, 34), control2: P(-2, 44))
+            cone.addQuadCurve(to: P(17, 45 + sin(t * 1.5)), control: P(14, 50))
+            cone.addCurve(to: P(13, 18), control1: P(10, 40), control2: P(12, 28))
+            cone.closeSubpath()
+            ctx.addPath(cone); ctx.setFillColor(hat); ctx.drawPath(using: .fillStroke)
+            ctx.setFillColor(CGColor(red: 1.0, green: 0.58, blue: 0.16, alpha: 1))
+            ctx.fill(CGRect(x: -12.5, y: 19, width: 25.5, height: 4.5))
+            ctx.setFillColor(CGColor(red: 1, green: 0.88, blue: 0.35, alpha: 1))
+            ctx.fill(CGRect(x: -2.5, y: 18.6, width: 5, height: 5.3))
+            ctx.restoreGState()
+        case .flag:
+            // Fähnli hinter dem rechten Ohr, flattert leicht
+            ctx.setStrokeColor(CGColor(red: 0.50, green: 0.36, blue: 0.22, alpha: 1)); ctx.setLineWidth(1.6)
+            ctx.strokeLineSegments(between: [P(21, 22), P(25, 44)])
+            ctx.saveGState()
+            ctx.translateBy(x: 25, y: 44)
+            ctx.rotate(by: -0.25 + sin(t * 2.2) * 0.06)
+            let red = CGColor(red: 0.85, green: 0.12, blue: 0.15, alpha: 1)
+            ctx.setFillColor(red); ctx.fill(CGRect(x: 0, y: -12, width: 13, height: 12))
+            ctx.setFillColor(CGColor(gray: 1, alpha: 1))
+            ctx.fill(CGRect(x: 5.2, y: -9.8, width: 2.6, height: 7.6))
+            ctx.fill(CGRect(x: 2.7, y: -7.3, width: 7.6, height: 2.6))
+            ctx.restoreGState()
+        case .mask:
+            // Fasnachts-Augenmaske mit Löchern für die Augen und einer Feder
+            let path = CGMutablePath()
+            path.move(to: P(fx - 25, 2)); path.addCurve(to: P(fx, 7), control1: P(fx - 22, 13), control2: P(fx - 8, 12))
+            path.addCurve(to: P(fx + 25, 2), control1: P(fx + 8, 12), control2: P(fx + 22, 13))
+            path.addCurve(to: P(fx, -6), control1: P(fx + 22, -9), control2: P(fx + 7, -8))
+            path.addCurve(to: P(fx - 25, 2), control1: P(fx - 7, -8), control2: P(fx - 22, -9))
+            path.addEllipse(in: ellipseRect(P(fx - 10.6, 0.8), 14, 13))
+            path.addEllipse(in: ellipseRect(P(fx + 10.6, 0.8), 14, 13))
+            ctx.addPath(path)
+            ctx.setFillColor(CGColor(red: 0.42, green: 0.22, blue: 0.70, alpha: 1))
+            ctx.fillPath(using: .evenOdd)
+            ctx.addPath(path); ctx.setStrokeColor(CGColor(red: 0.98, green: 0.80, blue: 0.25, alpha: 1)); ctx.setLineWidth(1.3); ctx.strokePath()
+            ctx.saveGState()
+            ctx.translateBy(x: fx - 22, y: 6)
+            ctx.rotate(by: 0.5 + sin(t * 2) * 0.08)
+            ctx.setFillColor(CGColor(red: 0.20, green: 0.72, blue: 0.62, alpha: 1))
+            ctx.fillEllipse(in: ellipseRect(P(0, 9), 5, 18))
+            ctx.restoreGState()
+        case .bow:
+            // rosa Mäscheli am linken Ohr
+            ctx.saveGState()
+            ctx.translateBy(x: -14, y: 19)
+            ctx.rotate(by: 0.35)
+            let pink = CGColor(red: 1, green: 0.50, blue: 0.64, alpha: 1)
+            let line = CGColor(red: 0.62, green: 0.20, blue: 0.32, alpha: 1)
+            for sx in [CGFloat(-1), 1] {
+                let loop = CGMutablePath()
+                loop.move(to: .zero)
+                loop.addCurve(to: P(sx * 10, -5), control1: P(sx * 3, 6), control2: P(sx * 11, 5))
+                loop.addCurve(to: .zero, control1: P(sx * 9, -9), control2: P(sx * 3, -5))
+                ctx.addPath(loop); ctx.setFillColor(pink); ctx.setStrokeColor(line); ctx.setLineWidth(1.1)
+                ctx.drawPath(using: .fillStroke)
+            }
+            ctx.addEllipse(in: ellipseRect(.zero, 4.6, 4.6)); ctx.drawPath(using: .fillStroke)
+            ctx.restoreGState()
         }
     }
 
@@ -676,6 +810,50 @@ enum CatRenderer {
         if let d = base.fontDescriptor.withDesign(.rounded) { return NSFont(descriptor: d, size: 13) ?? base }
         return base
     }()
+
+    /// Schneeflocke: sechs Arme mit kleinen Ästchen
+    static func drawSnowflake(_ ctx: CGContext, at c: CGPoint, size s: CGFloat, angle: CGFloat, alpha: CGFloat) {
+        ctx.saveGState()
+        ctx.translateBy(x: c.x, y: c.y)
+        ctx.rotate(by: angle)
+        ctx.setStrokeColor(CGColor(red: 0.62, green: 0.80, blue: 0.98, alpha: alpha))
+        ctx.setLineWidth(max(0.9, s * 0.13))
+        ctx.setLineCap(.round)
+        let r = s / 2
+        for k in 0..<6 {
+            ctx.saveGState()
+            ctx.rotate(by: CGFloat(k) * .pi / 3)
+            ctx.strokeLineSegments(between: [.zero, P(0, r), P(0, r * 0.55), P(-r * 0.28, r * 0.8), P(0, r * 0.55), P(r * 0.28, r * 0.8)])
+            ctx.restoreGState()
+        }
+        ctx.restoreGState()
+    }
+
+    /// Herbstblatt, das im Wind trudelt
+    static func drawLeaf(_ ctx: CGContext, at c: CGPoint, time t: CGFloat, alpha: CGFloat) {
+        ctx.saveGState()
+        ctx.translateBy(x: c.x, y: c.y)
+        ctx.rotate(by: sin(t * 2.3) * 0.8)
+        ctx.scaleBy(x: 0.35 + 0.65 * abs(cos(t * 1.7)), y: 1)
+        let leaf = CGMutablePath()
+        leaf.move(to: P(-8, 0)); leaf.addQuadCurve(to: P(8, 1), control: P(0, 9)); leaf.addQuadCurve(to: P(-8, 0), control: P(0, -7))
+        ctx.addPath(leaf)
+        ctx.setFillColor(CGColor(red: 0.90, green: 0.45, blue: 0.18, alpha: alpha))
+        ctx.setStrokeColor(CGColor(red: 0.55, green: 0.25, blue: 0.10, alpha: alpha))
+        ctx.setLineWidth(1)
+        ctx.drawPath(using: .fillStroke)
+        ctx.strokeLineSegments(between: [P(-10, -0.5), P(7, 1)])
+        ctx.restoreGState()
+    }
+
+    /// Was Büsi jagt, je nach Jahreszeit: Schmetterling, Herbstblatt oder Schneeflocke.
+    static func drawVisitor(_ ctx: CGContext, season: Season, at c: CGPoint, time t: CGFloat, alpha: CGFloat) {
+        switch season {
+        case .autumn: drawLeaf(ctx, at: c, time: t, alpha: alpha)
+        case .winter: drawSnowflake(ctx, at: c, size: 11, angle: t * 0.9, alpha: alpha)
+        default: drawButterfly(ctx, at: c, time: t, alpha: alpha)
+        }
+    }
 
     /// Ein kleiner (imaginärer?) Schmetterling.
     static func drawButterfly(_ ctx: CGContext, at c: CGPoint, time t: CGFloat, alpha: CGFloat) {

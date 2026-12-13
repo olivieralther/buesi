@@ -59,6 +59,9 @@ Alle automatischen Tests laufen mit `CFFIXED_USER_HOME=<scratch>` – sie berüh
 | I9 | Steht sie auf einer Fläche, existiert diese Fläche (spätestens 0.5 s nach dem Verschwinden fällt sie). |
 | I10 | Nach „Zu mir rufen“ ist sie (wenn sie nicht ignoriert oder weiterschläft) innerhalb von 60 s beim Mauszeiger. |
 | I11 | Nach „Füttern“ frisst sie (wenn hungrig und wach) innerhalb von 60 s. |
+| I12 | Hinter einer Kante steckt sie nur auf einem Widget und nur beim Versteckspiel. |
+| I13 | Sie sitzt nur in Karton/Tüte/Kissen, wenn der Gegenstand da ist und sie darüber steht; sie kratzt nur, wenn ein Katzenbaum dasteht. |
+| I14 | Sie liegt (schläft, döst, faulenzt, tretelt) nie halb vor Karton, Tüte, Kissen oder Katzenbaum – entweder darin bzw. darauf oder daneben. |
 
 ## 4. Ablauf
 

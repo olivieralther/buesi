@@ -8,14 +8,14 @@ final class NameWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     private let coatPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let image = NSImageView()
     private var finished = false
+    private var label = NSTextField(wrappingLabelWithString: "")
+    private let ok = NSButton(title: "", target: nil, action: nil)
 
     init(completion: @escaping (String, CoatVariant) -> Void) {
         self.completion = completion
-        for v in CoatVariant.allCases { coatPopup.addItem(withTitle: "Fell: \(v.title)") }
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 300),
                           styleMask: [.titled, .closable], backing: .buffered, defer: false)
         super.init()
-        window.title = "Willkommen"
         window.isReleasedWhenClosed = false
         window.delegate = self
 
@@ -24,7 +24,6 @@ final class NameWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         coatPopup.target = self
         coatPopup.action = #selector(coatChanged)
 
-        let label = NSTextField(wrappingLabelWithString: "Eine kleine Katze möchte bei dir einziehen.\nWie soll sie heissen?")
         label.alignment = .center
         label.font = .systemFont(ofSize: 13)
 
@@ -34,7 +33,8 @@ final class NameWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         field.font = .systemFont(ofSize: 15)
         field.delegate = self
 
-        let ok = NSButton(title: "Adoptieren", target: self, action: #selector(confirm))
+        ok.target = self
+        ok.action = #selector(confirm)
         ok.keyEquivalent = "\r"
         ok.bezelStyle = .rounded
 
@@ -52,6 +52,19 @@ final class NameWindow: NSObject, NSWindowDelegate, NSTextFieldDelegate {
             label.widthAnchor.constraint(equalToConstant: 300),
             field.widthAnchor.constraint(equalToConstant: 200),
         ])
+        relabel()
+    }
+
+    /// Texte in der aktuellen Sprache (auch nach dem Umstellen im Menü)
+    func relabel() {
+        window.title = tr("Welcome", "Willkommen")
+        label.stringValue = tr("A little cat would like to move in with you.\nWhat should she be called?",
+                               "Eine kleine Katze möchte bei dir einziehen.\nWie soll sie heissen?")
+        ok.title = tr("Adopt", "Adoptieren")
+        let sel = max(0, coatPopup.indexOfSelectedItem)
+        coatPopup.removeAllItems()
+        for v in CoatVariant.allCases { coatPopup.addItem(withTitle: tr("Coat: \(v.title)", "Fell: \(v.title)")) }
+        coatPopup.selectItem(at: sel)
     }
 
     private var selectedCoat: CoatVariant {

@@ -16,6 +16,7 @@ struct Environment {
     var scale: CGFloat
 
     var surface: Surface = .floor
+    var onWidget = false       // sitzt auf einem Desktop-Widget
     var floorY: CGFloat = 0    // Boden des aktuellen Bildschirms
     var floorMinX: CGFloat = 0
     var floorMaxX: CGFloat = 0
@@ -28,6 +29,7 @@ struct Environment {
     var laser: CGPoint? = nil
     var laserName = "Laserpunkt"
     var season: Season = .winter
+    var holiday: Holiday?
     var birthday = false
 
     var onFloor: Bool { surface == .floor }
@@ -54,14 +56,14 @@ final class BehaviorEngine {
         case idle, walk, run, doze, sleep, wake, petted, held, falling
         case eat, play, meow, purr, groom, lounge
         case tailChase, butterfly, startle, hide, gift
-        case jump, peek, sniff, laser, knead, rub, climbWall
+        case jump, peek, sniff, laser, knead, rub, climbWall, duck, scratch
     }
 
     enum Purpose { case none, eat, play, user, hide, gift, zoom
-        case climb, hop, wall, dockUp, dockDown, dockArrive, travel, enter, spot, sniff, peekIn, peekHide, peekDuck, peekOut, rub }
+        case climb, hop, wall, dockUp, dockDown, dockArrive, travel, enter, spot, sniff, peekIn, peekHide, peekDuck, peekOut, rub, scratch }
     enum Choice { case idle, walk, run, doze, sleep, eat, meow, play, purr, user, groom, lounge, special
-        case climb, hop, descend, travel }
-    enum Spot { case here, box, dock }
+        case climb, hop, descend, travel, duck }
+    enum Spot { case here, box, dock, tree }   // box = was gerade zum Hineinsitzen dasteht (Karton, Tüte, Kissen)
     enum SpotAction { case sleep, lounge }
     enum Slot: Int { case morning, forenoon, noon, afternoon, evening, night }
 
@@ -83,8 +85,14 @@ final class BehaviorEngine {
     var onTravel: ((Int) -> Void)?
     weak var world: CatWorld?
 
-    /// Sitzt in der Kartonschachtel (Vorderwand wird über ihr gezeichnet)
+    /// Sitzt im Karton bzw. in der Tüte oder liegt auf dem Kissen (Vorderwand wird über ihr gezeichnet)
     var inBox = false
+    /// Worin sie gerade sitzt
+    var nestKind: DesktopItem.Kind = .box
+    /// Wie oft sie sich schon einen besseren Liegeplatz gesucht hat (gegen Hin und Her)
+    var settleTries = 0
+    /// Sekunden, bis die Versuche wieder von vorn zählen (sonst ginge sie endlos hin und her)
+    var settleReset: CGFloat = 0
     /// 0…1 in der Luft (Schatten ausblenden)
     var airborne: CGFloat = 0
 
@@ -138,6 +146,11 @@ final class BehaviorEngine {
     var peekSpot: HideSpot?
     var peekRounds = 0          // wie oft sie noch hervorguckt
     var peekHidden = false      // ganz hinter dem Fenster
+    var duckRounds = 0          // Widget: wie oft sie noch über die Kante guckt
+    var duckHidden = false
+    /// So weit steckt sie hinter der Widget-Oberkante (Punkte); weich nachgeführt
+    var sink: CGFloat = 0
+    var sinkTarget: CGFloat = 0
     var sleepAfterDuck = false
     var laserPounces = 0
     // Kleine Herzigkeiten
@@ -171,6 +184,17 @@ final class BehaviorEngine {
         guard let p = world?.spot(k), abs(p.y - env.floorY) < 4,
               p.x > env.floorMinX - 80, p.x < env.floorMaxX + 80 else { return nil }
         return p.x
+    }
+
+    /// Karton, Tüte oder Kissen auf dem Boden dieses Bildschirms
+    func nest(_ env: Environment) -> (kind: DesktopItem.Kind, x: CGFloat)? {
+        for k in DesktopItem.nestKinds { if let x = item(k, env) { return (k, x) } }
+        return nil
+    }
+
+    /// Liegebrett des Katzenbaums
+    func treePlatform(_ env: Environment) -> Platform? {
+        env.platforms.first { $0.id == DesktopWorld.treeID }
     }
 
     /// Erreichbare höhere Flächen
@@ -249,9 +273,10 @@ final class BehaviorEngine {
         if a != .jump && a != .walk && a != .run { pendingWalk = nil; dockDownThen = nil }
         if a == .lounge { loafing = CGFloat.random(in: 0...1) < 0.5 }
         // Wenn sie dir richtig vertraut, schläft sie manchmal auf dem Rücken.
-        if a == .sleep { bellyUp = !inBox && cat.affection > 45 && CGFloat.random(in: 0...1) < 0.3 }
+        if a == .sleep { bellyUp = !(inBox && nestKind != .cushion) && cat.affection > 45 && CGFloat.random(in: 0...1) < 0.3 }
         switch a {
-        case .idle, .doze, .sleep, .wake, .petted, .meow, .purr, .groom, .lounge: break
+        // Ruhiges bleibt im Karton (auch Milchtritt – sonst verschwände die Vorderwand und sie läge davor)
+        case .idle, .doze, .sleep, .wake, .petted, .meow, .purr, .groom, .lounge, .knead: break
         default: leaveBox()
         }
     }
@@ -333,6 +358,10 @@ final class BehaviorEngine {
             if CGFloat.random(in: 0...1) < 0.35 { startMeow() } else { startIdle(watch: true) }
         case .rub:
             if rubTargetOK(env) { start(.rub, duration: .random(in: 3...5)) } else { startIdle(watch: true) }
+        case .scratch:
+            guard let t = treePlatform(env) else { startIdle(); return }
+            cat.facing = (t.minX + t.maxX) / 2 >= cat.x ? 1 : -1
+            start(.scratch, duration: .random(in: 2.5...5))
         case .hide:
             cat.facing = cat.x < (env.screenMinX + env.screenMaxX) / 2 ? 1 : -1
             start(.hide, duration: .random(in: 8...25))
@@ -370,10 +399,11 @@ final class BehaviorEngine {
             if let f = f { f(env) } else { startIdle() }
         case .spot:
             if spotKind == .box {
-                guard let b = item(.box, env), abs(b - cat.x) < 20 * env.scale else { startIdle(); return }
-                cat.x = b
+                guard let n = nest(env), abs(n.x - cat.x) < 20 * env.scale else { startIdle(); return }
+                cat.x = n.x
                 hopT = 0
                 inBox = true
+                nestKind = n.kind
             }
             doSpotAction(env)
         case .sniff:
@@ -445,8 +475,9 @@ final class BehaviorEngine {
         let winter: CGFloat = env.season == .winter ? 1.3 : 1
         let spots: [(Spot, CGFloat)] = [
             (.here, 0.7),
-            (.box, item(.box, env) != nil ? (1.6 + pers.cheekiness * 0.5 + pers.curiosity * 0.3) * winter : 0),
+            (.box, nest(env) != nil ? (1.6 + pers.cheekiness * 0.5 + pers.curiosity * 0.3) * winter : 0),
             (.dock, dockPlatform(env) != nil ? 0.25 + pers.curiosity * 0.2 : 0),
+            (.tree, treePlatform(env) != nil && cat.energy > 15 ? 1.2 + pers.courage * 0.4 + pers.curiosity * 0.3 : 0),
         ]
         goSpot(pick(spots), .sleep, env)
     }
@@ -463,8 +494,12 @@ final class BehaviorEngine {
         case .here:
             doSpotAction(env)
         case .box:
-            guard let x = item(.box, env) else { doSpotAction(env); return }
-            startWalk(to: x, run: false, env: env, purpose: .spot, unclamped: true)
+            guard let n = nest(env) else { doSpotAction(env); return }
+            startWalk(to: n.x, run: false, env: env, purpose: .spot, unclamped: true)
+        case .tree:
+            // hinauf aufs Liegebrett und dort einrollen bzw. Aussicht geniessen
+            guard let t = treePlatform(env) else { doSpotAction(env); return }
+            goClimb(t, env: env) { [weak self] e in self?.doSpotAction(e) }
         case .dock:
             // aufs Dock hüpfen und sich dort hinlegen
             guard let d = dockPlatform(env) else { doSpotAction(env); return }
@@ -472,7 +507,49 @@ final class BehaviorEngine {
         }
     }
 
+    /// Nie halb vor etwas liegen: in Karton/Tüte/Kissen hinein, sonst ein Stück zur Seite –
+    /// und klappt beides nicht, eben ganz woanders hin. Gibt true zurück, wenn sie dafür erst noch hingeht.
+    func settle(_ action: SpotAction, _ env: Environment) -> Bool {
+        if settleReset <= 0 { settleTries = 0 }
+        guard env.onFloor, !inBox, settleTries < 4 else { return false }
+        let s = env.scale
+        let catHalf: CGFloat = 32
+        let nearNest = nest(env).flatMap { abs($0.x - cat.x) < (DesktopItem.footprint($0.kind) + catHalf) * s ? $0 : nil }
+        let blockers = (world?.obstacles() ?? []).filter {
+            abs($0.y - env.floorY) < 4 && !DesktopItem.nestKinds.contains($0.kind)
+                && abs($0.x - cat.x) < (DesktopItem.footprint($0.kind) + catHalf + 4) * s
+        }
+        guard nearNest != nil || !blockers.isEmpty else { return false }
+        settleTries += 1
+        settleReset = 120
+        spotKind = .here
+        spotAction = action
+        if settleTries <= 2 {
+            if nearNest != nil { goSpot(.box, action, env); return true }
+            // ein Stück zur Seite – aber nicht aufs Dock und nicht vor das nächste Ding
+            let o = blockers[0]
+            let reach = (DesktopItem.footprint(o.kind) + catHalf + 4) * s
+            let dock = dockPlatform(env)
+            let all = world?.obstacles() ?? []
+            func free(_ x: CGFloat) -> Bool {
+                x >= env.minX && x <= env.maxX
+                    && !(dock.map { x > $0.minX - catHalf * s && x < $0.maxX + catHalf * s } ?? false)
+                    && !all.contains { abs($0.y - env.floorY) < 4 && abs($0.x - x) < (DesktopItem.footprint($0.kind) + catHalf) * s }
+            }
+            let side: CGFloat = cat.x >= o.x ? 1 : -1
+            if let x = [o.x + side * reach, o.x - side * reach].first(where: free) {
+                startWalk(to: x, run: false, env: env, purpose: .spot, unclamped: true)
+                return true
+            }
+        }
+        // Hier wird es nichts: anderswo hinlegen
+        startWalk(to: randomWalkTarget(env, far: true), run: false, env: env, purpose: .spot)
+        return true
+    }
+
     func doSpotAction(_ env: Environment) {
+        if spotKind == .here, settle(spotAction, env) { return }
+        settleTries = 0
         switch spotAction {
         case .sleep:
             if inBox || CGFloat.random(in: 0...1) < 0.3 {
@@ -531,6 +608,8 @@ final class BehaviorEngine {
             // Ab und zu von Fenster zu Fenster gumpen
             (.hop, floor || e < 35 || hopCandidates(env).isEmpty ? 0 : 0.9 * (0.4 + pers.curiosity) * (0.5 + pers.courage)),
             (.travel, env.canTravel && env.screens.count > 1 && floor && e > 40 ? 0.25 + pers.curiosity * 0.25 : 0),
+            // Auf einem Widget: dahinter abtauchen und über die Kante gucken
+            (.duck, env.onWidget ? 1.6 * (0.5 + pers.cheekiness * 0.7 + (1 - pers.courage) * 0.3) : 0),
         ]
         if floor && !hasFood && hungry { w[1].1 += 0.8 }   // „sucht“ selbst etwas
         for i in w.indices { w[i].1 *= dayFactor(w[i].0, s) }
@@ -539,6 +618,7 @@ final class BehaviorEngine {
         case .walk: startWalk(to: randomWalkTarget(env), run: false, env: env)
         case .run: startWalk(to: randomWalkTarget(env, far: true), run: true, env: env)
         case .doze:
+            if settle(.lounge, env) { break }   // nicht halb vor dem Karton dösen
             goSleepAfterDoze = false
             start(.doze, duration: .random(in: 4...9))
         case .sleep: goSleep(env)
@@ -548,7 +628,12 @@ final class BehaviorEngine {
         case .purr: start(.purr, duration: .random(in: 5...10))
         case .groom: start(.groom, duration: .random(in: 4...9))
         case .lounge:
-            if floor, dockPlatform(env) != nil, CGFloat.random(in: 0...1) < 0.15 {
+            let r = CGFloat.random(in: 0...1)
+            if floor, nest(env) != nil, r < 0.45 {
+                goSpot(.box, .lounge, env)
+            } else if floor, treePlatform(env) != nil, e > 25, r < 0.4 {
+                goSpot(.tree, .lounge, env)
+            } else if floor, dockPlatform(env) != nil, CGFloat.random(in: 0...1) < 0.15 {
                 goSpot(.dock, .lounge, env)
             } else {
                 goSpot(.here, .lounge, env)
@@ -564,7 +649,13 @@ final class BehaviorEngine {
             // Am liebsten aufs Fenster, in dem du gerade arbeitest.
             let cands = climbCandidates(env)
             let front = cands.first { $0.isFront }
-            if let pl = (front != nil && CGFloat.random(in: 0...1) < 0.6) ? front : cands.randomElement() {
+            // Widgets sind kleine, gemütliche Podeste – fast so beliebt wie dein Fenster
+            if let wd = cands.filter({ $0.isWidget }).randomElement(), CGFloat.random(in: 0...1) < (front != nil ? 0.3 : 0.55) {
+                goClimb(wd, env: env) { [weak self] e in
+                    guard let self = self else { return }
+                    if e.onWidget && CGFloat.random(in: 0...1) < 0.45 { self.startDuck(e) } else { self.startIdle(watch: true) }
+                }
+            } else if let pl = (front != nil && CGFloat.random(in: 0...1) < 0.6) ? front : cands.randomElement() {
                 goClimb(pl, env: env)
             } else { startIdle() }
         case .hop:
@@ -574,6 +665,8 @@ final class BehaviorEngine {
         case .travel:
             let target = (0..<env.screens.count).filter { $0 != env.home }.randomElement() ?? env.home
             startTravel(to: target, env: env)
+        case .duck:
+            startDuck(env)
         case .idle:
             startIdle(watch: Bool.random() && hypot(env.mouse.x - cat.x, env.mouse.y - cat.y) < 700)
         }
@@ -589,7 +682,7 @@ final class BehaviorEngine {
         return w[0].0
     }
 
-    enum Special { case tailChase, zoomies, butterfly, hide, gift, sniff, peek, dock, visit }
+    enum Special { case tailChase, zoomies, butterfly, hide, gift, sniff, peek, dock, visit, widget, scratch }
 
     // MARK: - Externe Ereignisse
 
@@ -725,15 +818,28 @@ final class BehaviorEngine {
         }
     }
 
-    /// Ein Karton ist aufgetaucht – Katzen können nicht widerstehen.
-    func boxAppeared(env: Environment) {
+    /// Etwas Neues steht da (Karton, Tüte, Kissen, Katzenbaum) – Katzen können nicht widerstehen.
+    func furnitureAppeared(_ kind: DesktopItem.Kind, env: Environment) {
         if isOccupied(env) { return }
         onEffect?(.earTwitch)
-        if CGFloat.random(in: 0...1) < 0.45 + pers.curiosity * 0.4 {
-            goSpot(.box, Bool.random() ? .lounge : .sleep, env)
+        guard CGFloat.random(in: 0...1) < 0.45 + pers.curiosity * 0.4 else { startIdle(watch: false); return }
+        if kind == .tree {
+            // erst mal ausprobieren: kratzen oder gleich hinauf
+            if CGFloat.random(in: 0...1) < 0.35 { goScratch(env) } else { goSpot(.tree, Bool.random() ? .lounge : .sleep, env) }
         } else {
-            startIdle(watch: false)
+            goSpot(.box, Bool.random() ? .lounge : .sleep, env)
         }
+    }
+
+    /// Zum Katzenbaum und am Stamm die Krallen wetzen.
+    func goScratch(_ env: Environment) {
+        guard env.onFloor else { descend(env) { [weak self] e in self?.goScratch(e) }; return }
+        guard let t = treePlatform(env) else { startIdle(); return }
+        let trunk = (t.minX + t.maxX) / 2
+        let side: CGFloat = cat.x <= trunk ? -1 : 1
+        var x = trunk + side * 30 * env.scale
+        if x < env.floorMinX || x > env.floorMaxX { x = trunk - side * 30 * env.scale }
+        startWalk(to: x, run: false, env: env, purpose: .scratch, unclamped: true)
     }
 
     func sendToSleep(env: Environment) {
@@ -833,7 +939,19 @@ final class BehaviorEngine {
         checkRub(env, dt: dt)
         checkLaser(env)
         checkBirthday(env)
-        if inBox, item(.box, env).map({ abs($0 - cat.x) > 16 * env.scale }) ?? true { inBox = false }
+        settleReset -= dt
+        // Liegt sie (z. B. nach dem Hervorholen) halb vor einem Möbel? Dann richtig hinein oder zur Seite.
+        if [.sleep, .doze, .lounge, .knead].contains(activity), elapsed > 1, env.onFloor, !inBox, !isBusy {
+            _ = settle(activity == .lounge ? .lounge : .sleep, env)
+        }
+        // Im Sonnenfleck rutscht sie langsam hinterher
+        if inBox, nestKind == .sunbeam, !isBusy, let n = nest(env), n.kind == .sunbeam {
+            cat.x = approach(cat.x, n.x, speed: 0.8, dt: dt)
+        }
+        if inBox, nest(env).map({ $0.kind != nestKind || abs($0.x - cat.x) > 16 * env.scale }) ?? true {
+            inBox = false
+            if !isBusy && !isAsleep { onEffect?(.earTwitch) }   // weggeräumt – na hör mal
+        }
         if hopT >= 0 {
             hopT += dt
             wantHop = 22 * sin(.pi * min(1, hopT / 0.4))
@@ -1064,6 +1182,9 @@ final class BehaviorEngine {
             updateLookAndTilt(dt: dt, env: env)
             updatePeek(&p, dt: dt, env: env)
 
+        case .duck:
+            updateDuck(&p, dt: dt, env: env)
+
         case .sniff:
             p.stand = 0.7
             p.eyeOpen = 0.8
@@ -1101,6 +1222,20 @@ final class BehaviorEngine {
         case .rub:
             updateRub(&p, dt: dt, env: env)
 
+        case .scratch:
+            // halb aufgerichtet, die Pfote zieht immer wieder am Sisal
+            p.stand = 0.35
+            p.paw = sin(elapsed * 9) > -0.2 ? 1 : 0.25
+            p.eyeOpen = 0.7
+            p.tailEnergy = 0.6
+            transitionSpeed = 4
+            lookTarget = P(0.3, 0.2)
+            if treePlatform(env) == nil { startIdle(); break }
+            if elapsed > duration {
+                // danach oft gleich hinauf
+                if cat.energy > 25 && CGFloat.random(in: 0...1) < 0.5 { goSpot(.tree, .lounge, env) } else { startIdle(watch: false) }
+            }
+
         case .held:
             p.held = 1
             p.eyeOpen = 1
@@ -1134,12 +1269,18 @@ final class BehaviorEngine {
         }
 
         // (nicht im Bild, in dem sie gerade gelandet ist – env kennt die neue Fläche noch nicht)
+        // Hinter dem Widget: tiefer als die Kante, weich auf- und abtauchen
+        if activity != .duck { sinkTarget = 0 }
+        if isBusy || !env.onWidget { sink = 0; sinkTarget = 0 }
+        sink = approach(sink, sinkTarget, speed: duckHidden && activity == .duck ? 9 : 6, dt: dt)
+
         if activity != .falling && activity != .held && activity != .jump && activity != .climbWall && cat.surfaceID == surfaceBefore {
-            cat.y = env.groundY
+            cat.y = env.groundY - sink
         }
 
         // Im Karton liegt sie etwas erhöht
-        let lift: CGFloat = !isBusy && env.onFloor && inBox ? 3 : 0
+        let nestLift: CGFloat = nestKind == .cushion ? 7 : DesktopItem.walledKinds.contains(nestKind) ? 3 : 0
+        let lift: CGFloat = !isBusy && env.onFloor && inBox ? nestLift : 0
         groundLift = approach(groundLift, lift, speed: 8, dt: dt)
         hop = wantHop
         airborne = approach(airborne, activity == .jump && elapsed > 0.28 && !flag ? 1 : 0, speed: 14, dt: dt)
@@ -1189,9 +1330,12 @@ final class BehaviorEngine {
         case "descend": descend(env)
         case "travel": startTravel(to: env.home == 0 ? 1 : 0, env: env)
         case "peek": startSpecial(.peek, env: env)
+        case "widget": goWidgetPeek(env)
         case "sniff": startSpecial(.sniff, env: env)
         case "gift": startSpecial(.gift, env: env)
         case "box": goSpot(.box, .sleep, env)
+        case "tree": goSpot(.tree, .lounge, env)
+        case "scratch": goScratch(env)
         case "dock": goSpot(.dock, .sleep, env)
         case "wake": wake()
         case "knead": start(.knead, duration: 4)

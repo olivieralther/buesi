@@ -1,0 +1,9 @@
+# Kopieren nach .deploy.conf (wird nicht ins Git aufgenommen) und ausfüllen.
+HOST="sftp.example.ch"
+SFTP_USER="benutzername"
+REMOTE_DIR="/httpdocs"        # Webroot von buesi.app auf dem Server
+PORT=22
+KEY="$HOME/.ssh/id_ed25519"   # privater SSH-Schlüssel; der öffentliche Teil muss beim Hoster hinterlegt sein
+SITE_URL="https://buesi.app"
+# Nur für stats.sh: Name der Log-Datei in ~/access-logs/ (bei cyon-Addon-Domains „addon-<name>.<hauptdomain>“)
+LOG_NAME="buesi.app"

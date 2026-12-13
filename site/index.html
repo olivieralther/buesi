@@ -1,180 +1,162 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Büsi – eine kleine Katze für deinen Mac</title>
-<meta name="description" content="Büsi lebt unten auf deinem Mac-Bildschirm: schläft, spielt, klettert auf Fenster und guckt hinter ihnen hervor. Gratis, offline, ohne Datensammlung.">
+<title>Büsi · A little cat for your Mac</title>
+<meta name="description" content="Büsi lives at the bottom of your Mac screen: she naps, plays, climbs onto your windows and widgets and peeks out from behind them. Free, offline, no data collection.">
 <link rel="canonical" href="https://buesi.app/">
+<link rel="alternate" hreflang="en" href="https://buesi.app/">
+<link rel="alternate" hreflang="de" href="https://buesi.app/de/">
+<link rel="alternate" hreflang="x-default" href="https://buesi.app/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://buesi.app/">
-<meta property="og:locale" content="de_CH">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="de_CH">
 <meta property="og:site_name" content="Büsi">
-<meta property="og:title" content="Büsi – eine kleine Katze für deinen Mac">
-<meta property="og:description" content="Schläft, spielt, klettert auf Fenster. Gratis, offline, ohne Datensammlung.">
+<meta property="og:title" content="Büsi · A little cat for your Mac">
+<meta property="og:description" content="Naps, plays, climbs onto your windows. Free, offline, no data collection.">
 <meta property="og:image" content="https://buesi.app/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Büsi, eine gezeichnete orange Katze mit Schweizerkreuz-Halsband">
+<meta property="og:image:alt" content="Büsi, a drawn orange cat with a Swiss-cross collar">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="apple-touch-icon" href="img/icon.png">
 <link rel="icon" href="img/favicon.png">
-<style>
-  :root {
-    --bg: #fff8ef; --card: #ffffff; --ink: #3b2a20; --soft: #7a6253; --accent: #e8743b;
-    --accent-dark: #c95a24; --line: #f0e2d2; --red: #d42a2f;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #1f1a17; --card: #2a2420; --ink: #f6ece3; --soft: #c9b6a7; --line: #3a312b; }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
-  a { color: var(--accent-dark); }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
-  header { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 22px; text-decoration: none; color: var(--ink); }
-  .brand img { width: 40px; height: 40px; }
-  nav a { margin-left: 20px; text-decoration: none; color: var(--soft); font-size: 15px; }
-  nav a:hover { color: var(--ink); }
-
-  .hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 32px; align-items: center; padding: 40px 0 60px; }
-  .hero h1 { font-size: 52px; line-height: 1.08; margin: 0 0 18px; letter-spacing: -0.02em; }
-  .hero p.lead { font-size: 20px; color: var(--soft); margin: 0 0 28px; }
-  .hero img { width: 100%; max-width: 460px; justify-self: center; filter: drop-shadow(0 12px 24px rgba(120,70,30,.15)); }
-  .btn { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; font-weight: 650;
-         padding: 14px 26px; border-radius: 14px; font-size: 18px; box-shadow: 0 6px 18px rgba(232,116,59,.35); }
-  .btn:hover { background: var(--accent-dark); }
-  .meta { color: var(--soft); font-size: 14px; margin-top: 12px; }
-
-  section { padding: 56px 0; border-top: 1px solid var(--line); }
-  h2 { font-size: 34px; margin: 0 0 10px; letter-spacing: -0.01em; }
-  .sub { color: var(--soft); margin: 0 0 32px; font-size: 18px; }
-
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 14px 18px 20px; }
-  .card img { width: 100%; aspect-ratio: 540 / 435; object-fit: contain; }
-  .card h3 { margin: 6px 0 4px; font-size: 18px; }
-  .card p { margin: 0; color: var(--soft); font-size: 15px; }
-
-  .wide { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px; }
-
-  .promise { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
-  .promise div { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
-  .promise b { display: block; font-size: 17px; margin-bottom: 4px; }
-  .promise span { color: var(--soft); font-size: 15px; }
-
-  ol.steps { padding-left: 0; list-style: none; counter-reset: s; display: grid; gap: 14px; }
-  ol.steps li { counter-increment: s; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px 16px 62px; position: relative; }
-  ol.steps li::before { content: counter(s); position: absolute; left: 18px; top: 14px; width: 30px; height: 30px; border-radius: 50%;
-                        background: var(--accent); color: #fff; font-weight: 700; display: grid; place-items: center; }
-  .note { background: var(--card); border-left: 4px solid var(--accent); border-radius: 10px; padding: 14px 18px; color: var(--soft); font-size: 15px; }
-  code { background: var(--line); padding: 2px 6px; border-radius: 6px; font-size: 14px; word-break: break-all; }
-  details { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin-bottom: 10px; }
-  summary { cursor: pointer; font-weight: 600; }
-  details p { color: var(--soft); margin: 10px 0 0; }
-  footer { padding: 40px 0 60px; color: var(--soft); font-size: 14px; border-top: 1px solid var(--line); }
-  .cross { display: inline-grid; place-items: center; width: 18px; height: 18px; background: var(--red); color: #fff; border-radius: 3px; font-size: 14px; font-weight: 800; vertical-align: -3px; }
-
-  @media (max-width: 760px) {
-    .hero { grid-template-columns: 1fr; padding-top: 10px; }
-    .hero h1 { font-size: 38px; }
-    nav { display: none; }
-  }
-</style>
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <div class="wrap">
   <header>
-    <a class="brand" href="#"><img src="img/icon.png" alt="">Büsi</a>
-    <nav><a href="#was">Was sie tut</a><a href="#installieren">Installieren</a><a href="#fragen">Fragen</a></nav>
+    <a class="brand" href="./"><img src="img/icon.png" alt="">Büsi</a>
+    <nav>
+      <a class="pill p-peach" href="#what">What she does</a>
+      <a class="pill p-butter" href="#install">Install</a>
+      <a class="pill p-mint" href="#faq">Questions</a>
+    </nav>
+    <div class="langswitch" role="group" aria-label="Language"><span aria-current="true">EN</span><a href="de/" hreflang="de" lang="de" title="Deutsch">DE</a></div>
   </header>
 
   <div class="hero">
-    <div>
-      <h1>Eine kleine Katze für deinen Mac.</h1>
-      <p class="lead">Büsi lebt unten auf deinem Bildschirm. Sie döst, spielt, klettert auf deine Fenster und guckt manchmal frech dahinter hervor. Ganz ohne Pflichten – sie kommt auch allein gut zurecht.</p>
-      <a class="btn" href="download/Buesi.dmg" download>Für Mac laden – gratis</a>
-      <div class="meta">Version 1.0 · macOS 11 oder neuer · Apple Silicon &amp; Intel · 2 MB</div>
+    <div class="blob" aria-hidden="true"></div>
+    <div class="hero-text">
+      <div class="badge">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 3 5 6.4 5c2.1 0 3.6 1.2 4.6 2.7C12 6.2 13.5 5 15.6 5 19 5 21.1 8.6 19.6 11.9 17.5 16.4 12 21 12 21z" fill="#F27A7A"/></svg>
+        100% free · offline · open source
+      </div>
+      <h1>A little cat<br>for your Mac.</h1>
+      <p class="lead">Büsi lives at the bottom of your screen. She naps, plays, climbs onto your windows and sometimes peeks out cheekily from behind them.</p>
+      <div class="cta">
+        <a class="btn" href="download/Buesi.dmg" download>Adopt Büsi for free</a>
+        <span class="meta">macOS 11+ · Apple Silicon &amp; Intel · 2 MB</span>
+      </div>
     </div>
-    <img src="img/hook.png" alt="Büsi spaziert fröhlich mit hochgestelltem Schwanz">
+    <div class="hero-pic">
+      <picture><source srcset="img/hero.webp" type="image/webp" media="(prefers-reduced-motion: no-preference)"><img src="img/hero.png" alt="Büsi swishing her tail, blinking and cheekily sticking out her tongue" width="540" height="435"></picture>
+      <div class="bubble">Meow, I’m Büsi!</div>
+    </div>
   </div>
 
-  <section id="was">
-    <h2>Unberechenbar herzig</h2>
-    <p class="sub">Büsi entscheidet selbst, was sie als Nächstes tut – je nach Tageszeit, Laune und Charakter. Keine zwei Tage sind gleich.</p>
+  <section id="what">
+    <h2>Unpredictably sweet</h2>
+    <p class="sub">What comes next is up to Büsi. It depends on the time of day, her mood and her personality.</p>
     <div class="grid">
-      <div class="card"><img src="img/sleep.png" alt=""><h3>Schläft viel</h3><p>Eingerollt auf dem Boden, auf dem Dock oder im Karton. Vertraut sie dir, auch mal auf dem Rücken.</p></div>
-      <div class="card"><img src="img/climb.png" alt=""><h3>Klettert auf Fenster</h3><p>Niedrige Fenster springt sie hinauf, an hohen klettert sie die Kante hoch, und ab und zu gumpt sie von Fenster zu Fenster – und fährt mit, wenn du sie verschiebst.</p></div>
-      <div class="card"><img src="img/bat.png" alt=""><h3>Spielt</h3><p>Wollknäuel, Glöckchenball, Laserpunkt, Federangel, Schmetterling … jedes Mal etwas anderes.</p></div>
-      <div class="card"><img src="img/eat.png" alt=""><h3>Frisst genüsslich</h3><p>Stell ihr einen Napf hin – sie kommt, frisst mit geschlossenen Augen und putzt sich danach.</p></div>
-      <div class="card"><img src="img/knead.png" alt=""><h3>Tritt Milchtritt</h3><p>Bevor sie sich hinlegt, tretelt sie zufrieden schnurrend.</p></div>
-      <div class="card"><img src="img/loaf.png" alt=""><h3>Macht Brotlaib</h3><p>Pfoten eingezogen, Augen halb zu. Faulenzen auf Katzenart.</p></div>
-      <div class="card"><img src="img/meow.png" alt=""><h3>Ruft dich</h3><p>Morgens begrüsst sie dich. Rufst du sie, kommt sie – meistens.</p></div>
-      <div class="card"><img src="img/pounce.png" alt=""><h3>Hat ihre Momente</h3><p>Zoomies, Schwanzjagd, Versteckspiel hinter Fenstern, ab und zu ein kleines Geschenk.</p></div>
+      <div class="card c-peach"><img src="img/sleep.png" alt=""><h3>Naps a lot</h3><p>Curled up on the floor, on the Dock or in a box. Once she trusts you, she even sleeps on her back.</p></div>
+      <div class="card c-mint"><img src="img/climb.png" alt=""><h3>Climbs your windows</h3><p>Jumps onto windows and widgets and rides along when you move them.</p></div>
+      <div class="card c-lilac"><img src="img/bat.png" alt=""><h3>Plays</h3><p>Ball of yarn, laser dot, feather wand and much more.</p></div>
+      <div class="card c-butter"><img src="img/pounce.png" alt=""><h3>Zoomies</h3><p>Out of nowhere she races wildly across your screen, chases her own tail and then acts as if nothing happened.</p></div>
     </div>
   </section>
 
   <section>
-    <h2>Dein Büsi, dein Fell</h2>
-    <p class="sub">Neun Fellfarben – von Ragdoll bis Glückskatze. Dazu Accessoires: ein feines Halsband mit Schweizerkreuz <span class="cross">+</span> und zu Weihnachten Mütze und Schal.</p>
-    <img class="wide" src="img/coats.png" alt="Alle Fellvarianten nebeneinander">
+    <h2>How she lives with you</h2>
+    <p class="sub">Behind your windows, on the Dock and on top of the window you’re working in right now.</p>
+    <div class="desk" role="img" aria-label="A Mac screen with two windows and the Dock. Büsi lies on top of one window, a second Büsi plays on the floor.">
+      <div class="menubar"><img src="img/icon.png" alt=""><span>Fri 2:32 PM</span></div>
+      <div class="win" style="left: 6%; top: 32%; width: 46%; height: 50%">
+        <div class="bar"><span style="background:#FF8A80"></span><span style="background:#FFD166"></span><span style="background:#7DD3A0"></span></div>
+        <div class="lines"><div style="width:70%"></div><div style="width:88%"></div><div style="width:54%"></div><div style="width:80%"></div></div>
+      </div>
+      <img src="img/loaf.png" alt="" style="position: absolute; left: 20%; top: 12.4%; width: 13.6%">
+      <div class="say" style="left: 32.5%; top: 9%">My window.</div>
+      <div class="win" style="right: 7%; top: 19%; width: 36%; height: 58%">
+        <div class="bar"><span style="background:#FF8A80"></span><span style="background:#FFD166"></span><span style="background:#7DD3A0"></span></div>
+        <div class="tiles"><div style="background:#FFE6D3"></div><div style="background:#E1F3E8"></div><div style="background:#EEE6FB"></div><div style="background:#FFF1B8"></div><div style="background:#E1F3E8"></div><div style="background:#FFE6D3"></div></div>
+      </div>
+      <img src="img/bat.png" alt="" style="position: absolute; left: 43.2%; bottom: 13%; width: 13.6%">
+      <div class="dock"><div style="background:#F27A3D"></div><div style="background:#7DD3A0"></div><div style="background:#B9A3EE"></div><div style="background:#FFD166"></div><div style="background:#FF8A80"></div></div>
+    </div>
+    <div class="two">
+      <div class="box"><h3>Every now and then, something new appears</h3><p>A box, a paper bag, a cushion or a cat tree. A sunbeam during the day, a pumpkin before Halloween, a little fir tree in Advent. It never gets boring! If something’s in your way, right-click to put it away again.</p></div>
+      <div class="box"><h3>All dressed up</h3><p>Make Büsi your Büsi: pick one of nine coats and the accessories to match. On holidays like carnival, Easter, Swiss National Day or Halloween she surprises you with a matching hat.</p></div>
+    </div>
   </section>
 
   <section>
-    <h2>Neunzehn Spielzeuge</h2>
-    <p class="sub">Klick auf „Spielen“ und sie bekommt jedes Mal etwas anderes – nie dasselbe wie die letzten paar Male.</p>
-    <img class="wide" src="img/toys.png" alt="Wollknäuel, Spielzeugmaus, Ball, Papierkugel, Fisch, Sprungfeder, Feder, Korken, Haargummi, Kronkorken, Katzenminze-Kissen, Pingpongball, Plüsch-Erdbeere, Pompon, Stoffwürfel, Kastanie, Federangel, Schmetterling">
-  </section>
-
-  <section>
-    <h2>Versprochen</h2>
     <div class="promise">
-      <div><b>Offline</b><span>Büsi verbindet sich nie mit dem Internet.</span></div>
-      <div><b>Keine Daten</b><span>Kein Konto, keine Analyse, keine Werbung. Ihr Leben steht in einer kleinen Datei auf deinem Mac.</span></div>
-      <div><b>Keine Berechtigungen</b><span>Sie sieht nur, wo deine Fenster sind – nie, was darin steht.</span></div>
-      <div><b>Stört nicht</b><span>Nimmt nie den Fokus, lebt hinter deinen Fenstern, braucht kaum Strom.</span></div>
-      <div><b>Kein Druck</b><span>Sie kann nicht sterben und wird nicht krank. Vergiss sie ruhig mal.</span></div>
+      <div class="c-mint"><b style="color: var(--mint-ink)">Offline</b>Never connects to the internet.</div>
+      <div class="c-lilac"><b style="color: var(--lilac-ink)">No data</b>No account, no ads, no analytics.</div>
+      <div class="c-peach"><b style="color: var(--peach-ink)">Never in the way</b>Lives peacefully on your desktop and keeps herself busy.</div>
+      <div class="c-butter"><b style="color: var(--butter-ink)">No stress</b>Büsi needs no care. Been away for a week? She’s simply happy you’re back.</div>
     </div>
   </section>
 
-  <section id="installieren">
-    <h2>Installieren</h2>
-    <p class="sub">Büsi ist ein Hobbyprojekt ohne kostenpflichtiges Apple-Entwicklerkonto. Darum fragt macOS beim ersten Start einmal nach – das ist normal.</p>
+  <section id="install">
+    <h2>Install</h2>
+    <p class="sub">Büsi has no paid Apple developer account. That’s why you need to allow her once in macOS on first launch.</p>
     <ol class="steps">
-      <li><b>Laden:</b> <a href="download/Buesi.dmg" download>Buesi.dmg</a> herunterladen und öffnen.</li>
-      <li><b>Ziehen:</b> Büsi in den Ordner „Programme“ ziehen.</li>
-      <li><b>Erster Start:</b> Büsi doppelklicken. macOS meldet, dass es den Entwickler nicht überprüfen kann – auf <i>Fertig</i> klicken.</li>
-      <li><b>Erlauben:</b> <i>Systemeinstellungen → Datenschutz &amp; Sicherheit</i> öffnen, ganz nach unten scrollen und bei „Büsi wurde blockiert“ auf <i>Dennoch öffnen</i> klicken. Danach startet sie immer ohne Nachfrage.</li>
-      <li><b>Kennenlernen:</b> Gib deinem Büsi einen Namen und such ein Fell aus. Sie spaziert gleich herein. Alles Weitere findest du im Katzenkopf in der Menüleiste – oder per Rechtsklick auf sie.</li>
+      <li><b>Download:</b> get <a href="download/Buesi.dmg" download>Buesi.dmg</a> and open it.</li>
+      <li><b>Drag:</b> drag Büsi into your “Applications” folder.</li>
+      <li><b>First launch:</b> double-click Büsi. macOS says it can’t verify the developer. Click <i>Done</i>.</li>
+      <li><b>Allow:</b> open <i>System Settings → Privacy &amp; Security</i>, scroll all the way down and click <i>Open Anyway</i> next to “Büsi was blocked”. From then on she starts without asking.</li>
+      <li><b>Get acquainted:</b> give your Büsi a name and pick a coat. Everything else is in the cat head in the menu bar, or right-click on her.</li>
     </ol>
-    <p class="note">Auf macOS 14 und älter geht Schritt 3–4 auch kürzer: Rechtsklick auf Büsi → <i>Öffnen</i> → <i>Öffnen</i>.<br>
-      Lieber im Terminal? <code>xattr -dr com.apple.quarantine /Applications/Büsi.app</code></p>
-    <p class="note">Prüfsumme (SHA-256) zum Vergleichen: <a href="download/SHA256SUMS-1.0.txt">SHA256SUMS-1.0.txt</a> · Alternativ als <a href="download/Buesi-1.0.zip">ZIP</a>.</p>
+    <p class="note">On macOS 14 and older it’s shorter: right-click Büsi, then <i>Open</i> twice.<br>
+      Prefer the Terminal? <code>xattr -dr com.apple.quarantine /Applications/Büsi.app</code><br>
+      Checksum (SHA-256): <a href="download/SHA256SUMS-1.1.txt">SHA256SUMS-1.1.txt</a> · Also as a <a href="download/Buesi-1.1.zip">ZIP</a></p>
   </section>
 
-  <section id="fragen">
-    <h2>Fragen</h2>
-    <details><summary>Wie hole ich sie zu mir?</summary><p>Heb sie mit der Maus hoch und setz sie ab, wo du willst – oder streichle sie (anklicken). Füttern und Spielen (Katzenkopf in der Menüleiste oder Rechtsklick auf Büsi) lockt sie auch herbei.</p></details>
-    <details><summary>Kann sie auch miauen?</summary><p>Ja – echte Katzenaufnahmen: Miauen, Fiepen, Schnurren. Damit sie dich nicht überrascht, ist sie anfangs still. Im Menü unter „Töne“ einschalten.</p></details>
-    <details><summary>Sie ist mir gerade zu viel.</summary><p>„Verstecken“ im Menü – sie ist weg, bis du sie zurückholst.</p></details>
-    <details><summary>Läuft sie auf mehreren Bildschirmen?</summary><p>Ja, sie wandert zwischen deinen Bildschirmen hin und her. Unter „Bildschirm“ kannst du sie auch auf einen festhalten.</p></details>
-    <details><summary>Startet sie automatisch?</summary><p>Wenn du möchtest: <i>Systemeinstellungen → Allgemein → Anmeldeobjekte</i> und Büsi hinzufügen.</p></details>
-    <details><summary>Wie entferne ich Büsi?</summary><p>Im Menü „Beenden“, dann Büsi aus „Programme“ in den Papierkorb legen. Ihr Spielstand liegt in <code>~/Library/Application Support/Büsi</code> – den Ordner kannst du ebenfalls löschen.</p></details>
-    <details><summary>Warum kein App Store?</summary><p>Büsi ist ein kleines Freizeitprojekt. Ohne App Store und ohne Entwicklerkonto bleibt sie gratis und einfach – dafür fragt macOS beim ersten Start einmal nach.</p></details>
+  <section id="faq">
+    <h2>Questions</h2>
+    <div class="faq">
+      <details><summary>Is Büsi safe?</summary><p>Yes. Büsi never connects to the internet, needs no permissions and only sees where your windows are, never what’s in them. Her whole life fits in one small file on your Mac. The source code is open for anyone to read: <a href="https://github.com/olivieralther/buesi">github.com/olivieralther/buesi</a>. With the checksum above you can check that your download is unchanged.</p></details>
+      <details><summary>Is Büsi really free?</summary><p>Yes. Büsi is a hobby project and stays free, with no ads and no subscription. If she makes you happy, you can buy her a treat, entirely optional.</p><a class="btn soft" href="https://ko-fi.com/olivieralther" rel="noopener">🐟 Buy her a treat</a></details>
+      <details><summary>Where was Büsi born?</summary><p>On a little farm high up in the Swiss mountains. She grew up in the hayloft, among cows with bells, a cosy Bernese mountain dog and far too many mice. In summer she dozed on the warm stone wall outside the barn, in winter on the tiled stove in the parlour. One day she heard that the computers of the world are full of warm little spots. So she packed her Swiss-cross collar and set off. Ever since, she’s been looking for a home. Maybe with you.</p></details>
+      <details><summary>How do I get her to come to me?</summary><p>Pick her up with the mouse and put her down wherever you like. Or pet her with a click. Feeding and playing in the menu lure her over too.</p></details>
+      <details><summary>Does she meow?</summary><p>Yes, with real cat recordings. So she doesn’t startle you, she starts out quiet. Turn sounds on under “Sounds” in the menu.</p></details>
+      <details><summary>She’s a bit much right now.</summary><p>Click “Hide” in the menu. She’s gone until you bring her back.</p></details>
+      <details><summary>Which language does she speak?</summary><p>English or German, automatically like your Mac. You can switch under “Language” in the menu.</p></details>
+      <details><summary>Does she work with multiple displays?</summary><p>Yes, she wanders back and forth between your displays. Under “Display” you can also keep her on one.</p></details>
+      <details><summary>Does she start automatically?</summary><p>If you like: <i>System Settings → General → Login Items</i> and add Büsi.</p></details>
+      <details><summary>Why not the App Store?</summary><p>Büsi is a little spare-time project. Without the App Store and a developer account she stays free and simple. In return, you need to allow her once on first launch.</p></details>
+      <details><summary>How do I remove Büsi?</summary><p>Choose “Quit” in the menu, then move Büsi from “Applications” to the Trash. Her save file lives in <code>~/Library/Application Support/Büsi</code>, you can delete that folder too.</p></details>
+    </div>
   </section>
 
-  <section id="leckerli">
-    <h2>Büsi ein Leckerli spendieren</h2>
-    <p class="sub">Büsi ist und bleibt gratis – ohne Werbung, ohne Abo, ohne Extras gegen Geld. Wenn sie dir Freude macht, kannst du ihr freiwillig ein Leckerli spendieren. Danke!</p>
-    <p><a class="btn" href="https://ko-fi.com/olivieralther" rel="noopener">🐟 Leckerli spendieren</a></p>
-    <p class="note">Läuft über Ko-fi (Karte oder PayPal). Der Quellcode ist offen: <a href="https://github.com/olivieralther/buesi">github.com/olivieralther/buesi</a></p>
+  <section class="treat" id="treat">
+    <span id="leckerli"></span><!-- alter Link aus der App 1.0 -->
+    <img src="img/eat.png" alt="Büsi happily eating from her bowl" width="540" height="435">
+    <div>
+      <h2>A treat for Büsi</h2>
+      <p>Büsi is a hobby project, made with lots of love in my spare time. She stays free, with no ads and no subscription. If she makes you happy, she’d be thrilled about a treat. Thank you!</p>
+      <a class="btn" href="https://ko-fi.com/olivieralther" rel="noopener">🐟 Buy her a treat</a>
+      <div class="meta">Via Ko-fi, by card or PayPal.</div>
+    </div>
+  </section>
+
+  <section class="final">
+    <div>
+      <h2>Free. Forever.</h2>
+      <p>Büsi is a hobby project made in Switzerland. No subscription, no ads, no data. Download, drag into “Applications”, allow once, and she’ll feel right at home.</p>
+      <a class="btn light" href="download/Buesi.dmg" download>Download for Mac</a>
+      <div class="meta">Version 1.1 · macOS 11 or later · Apple Silicon &amp; Intel</div>
+    </div>
+    <img src="img/blep.png" alt="Büsi sticking out her tongue" width="540" height="435">
   </section>
 
   <footer>
-    Büsi ist ein Hobbyprojekt. Katzentöne: <a href="https://bigsoundbank.com">BigSoundBank.com</a> (Joseph Sardin, CC0).<br>
-    Diese Seite setzt keine Cookies und lädt nichts von anderen Servern.<br>
-    <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a>
+    Cat sounds: <a href="https://bigsoundbank.com">BigSoundBank.com</a> (Joseph Sardin, CC0). This site sets no cookies and loads nothing from other servers.<br>
+    <a href="impressum.html" hreflang="de">Imprint</a> · <a href="datenschutz.html" hreflang="de">Privacy</a> (in German) · <a href="https://github.com/olivieralther/buesi">Source code</a>
   </footer>
 </div>
 </body>
