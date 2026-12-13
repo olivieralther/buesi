@@ -197,7 +197,11 @@ footer { text-align: center; padding: 0 0 50px; font-size: 15px; color: var(--so
 
   /* Hero: Büsi zuerst, damit sie sofort sichtbar ist */
   .hero { padding: 0 0 36px; gap: 0; }
-  .hero-pic { order: -1; flex-basis: 100%; height: 230px; margin-bottom: 4px; z-index: 1; align-items: flex-end; }
+  .hero-pic { order: -1; flex-basis: 100%; height: 230px; margin-bottom: 22px; z-index: 1; align-items: flex-end; }
+  .hero-text, .treat > div, .final > div { text-align: center; }
+  .lead, .treat p, .final p { margin-left: auto; margin-right: auto; }
+  .cta { justify-content: center; }
+  .treat h2, .final h2 { text-align: center; }
   .hero-pic picture { max-width: 270px; }
   .blob { width: 250px; height: 210px; top: 14px; bottom: auto; right: 50%; margin-right: -125px; }
   .bubble { display: none; }
