@@ -155,24 +155,68 @@ footer { text-align: center; padding: 0 0 50px; font-size: 15px; color: var(--so
 .legal .lead { font-size: 19px; color: var(--soft); }
 
 @media (max-width: 760px) {
+  /* Kopf */
+  header { padding: 16px 0 6px; gap: 10px; }
   header .langswitch { order: 1; margin-left: auto; }
-  header nav { order: 2; width: 100%; margin-left: 0; }
+  header nav { order: 2; width: 100%; margin-left: 0; gap: 6px; }
+  .pill { padding: 7px 13px; font-size: 14px; }
+  .brand { font-size: 23px; } .brand img { width: 38px; height: 38px; }
   .wrap { padding: 0 18px; }
-  .hero { padding-top: 6px; gap: 10px; }
-  .hero h1 { font-size: 40px; }
-  .blob { width: 320px; height: 300px; top: auto; bottom: 30px; right: -18px; }
-  h2 { font-size: 34px; }
-  .desk { border-width: 6px; border-radius: 24px; }
+
+  /* Hero: Büsi zuerst, damit sie sofort sichtbar ist */
+  .hero { padding: 0 0 36px; gap: 0; }
+  .hero-pic { order: -1; flex-basis: 100%; height: 230px; margin-bottom: 4px; z-index: 1; align-items: flex-end; }
+  .hero-pic picture { max-width: 270px; }
+  .blob { width: 250px; height: 210px; top: 14px; bottom: auto; right: 50%; margin-right: -125px; }
+  .bubble { left: 0; top: 18px; font-size: 15px; padding: 8px 13px; border-radius: 16px 16px 16px 4px; }
+  .badge { font-size: 13px; padding: 6px 12px; }
+  .hero h1 { font-size: 38px; margin: 16px 0 12px; }
+  .lead { font-size: 17px; margin-bottom: 22px; }
+  .cta { gap: 10px; }
+  .cta .btn, .final .btn, .treat .btn { width: 100%; text-align: center; }
+  .btn { font-size: 19px; padding: 15px 22px; }
+
+  /* Abschnitte kompakter */
+  section { padding: 16px 0 44px; }
+  h2 { font-size: 30px; }
+  .sub { font-size: 16px; margin-bottom: 24px; }
+
+  /* Karten zu zweit nebeneinander */
+  .grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card { border-radius: 22px; padding: 10px 12px 16px; }
+  .card h3 { font-size: 17px; line-height: 1.2; margin: 2px 0 4px; }
+  .card p { font-size: 13.5px; line-height: 1.45; }
+  .promise { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .promise div { border-radius: 22px; padding: 16px; font-size: 14px; line-height: 1.45; }
+  .promise b { font-size: 17px; }
+
+  /* Desktop-Szene */
+  .desk { border-width: 6px; border-radius: 22px; }
   .win .bar { padding: 6px 8px; gap: 4px; } .win .bar span { width: 7px; height: 7px; }
   .lines { gap: 5px; } .lines div { height: 6px; }
   .dock { gap: 5px; padding: 4px 6px; border-radius: 10px; } .dock div { width: 18px; height: 18px; border-radius: 5px; }
   .say { font-size: 12px; padding: 4px 9px; }
   .menubar { font-size: 9px; }
-  .final { padding: 36px 26px; border-radius: 32px; }
-  .final h2 { font-size: 44px; }
-  .final img { width: 200px; margin: 0 auto; }
-  .treat { padding: 32px 24px; border-radius: 32px; }
-  .treat h2 { font-size: 38px; }
-  .treat > img { width: 200px; margin: 0 auto; }
-  .box h3 { line-height: 1.2; }
+  .two { gap: 12px; margin-top: 16px; }
+  .box { border-radius: 24px; padding: 20px; }
+  .box h3 { font-size: 20px; line-height: 1.2; }
+  .box p { font-size: 15px; }
+
+  /* Installieren, Fragen */
+  ol.steps li { padding: 14px 16px 14px 58px; font-size: 15px; border-radius: 20px; }
+  ol.steps li::before { left: 14px; top: 13px; width: 30px; height: 30px; }
+  .note { font-size: 14px; }
+  details { padding: 14px 18px; border-radius: 20px; }
+  summary { font-size: 17px; }
+  details p { font-size: 15px; }
+
+  /* Leckerli und Schluss */
+  .treat { padding: 24px 20px 26px; border-radius: 28px; gap: 8px; }
+  .treat > img { width: 170px; margin: 0 auto; }
+  .treat h2 { font-size: 30px; }
+  .treat p, .final p { font-size: 16px; }
+  .final { padding: 30px 22px 24px; border-radius: 28px; gap: 8px; }
+  .final h2 { font-size: 34px; }
+  .final img { order: -1; width: 130px; margin: 0 auto; }
+  footer { font-size: 13px; }
 }
